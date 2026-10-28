@@ -27,6 +27,7 @@
 #include <QSet>
 #include <QTextStream>
 #include <QThreadStorage>
+#include <QUrlQuery>
 
 #include <QLoggingCategory>
 Q_DECLARE_LOGGING_CATEGORY(KIO_CORE_DIRLISTER)
@@ -579,6 +580,81 @@ void KCoreDirListerCache::updateDirectory(const QUrl &_dir)
     qCDebug(KIO_CORE_DIRLISTER) << _dir;
 
     QUrl dir = cleanUpTrailingSlash(_dir);
+
+    // Check if the file path contains any hidden directory components (e.g. /home/user/.cache/...)
+    auto isHiddenPath = [](const QString &filePath) {
+        const QStringList parts = filePath.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        for (const QString &part : parts) {
+            if (part.startsWith(QLatin1Char('.'))) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // If this update is for a real file path (e.g. file://), check if it relates to any active search.
+    if (dir.isLocalFile() || dir.scheme() == QLatin1String("file")) {
+        QList<QUrl> searchUrlsToUpdate;
+        bool isRelevantToActiveSearch = false;
+        bool hasActiveSearch = false;
+
+        for (auto it = itemsInUse.cbegin(); it != itemsInUse.cend(); ++it) {
+            const QUrl &activeUrl = it.key();
+
+            if (activeUrl.scheme() == QLatin1String("filenamesearch")) {
+                hasActiveSearch = true;
+                QUrlQuery query(activeUrl);
+                QString searchTargetStr = query.queryItemValue(QStringLiteral("url"));
+                QString decodedUrlStr = QUrl::fromPercentEncoding(searchTargetStr.toUtf8());
+                QUrl searchTargetUrl = QUrl::fromUserInput(decodedUrlStr);
+
+                // Ignore any updates coming from hidden folders/files (.cache, .config, etc.)
+                // for a search view. Hidden files will still show but view will not be refreshed
+                // by a change in a hidden folder.
+                if (searchTargetUrl.isValid() && !isHiddenPath(dir.toLocalFile())) {
+                    QUrl cleanedSearchTarget = cleanUpTrailingSlash(searchTargetUrl);
+                    // If the changed file/dir is inside or equal to this search's target directory
+                    if (cleanedSearchTarget.isParentOf(dir) || cleanedSearchTarget == dir) {
+                        isRelevantToActiveSearch = true;
+                        searchUrlsToUpdate.append(activeUrl);
+                    }
+                }
+            }
+        }
+
+        // If there is an active search, but the changed file is completely outside
+        // the search's target directory (like Klipper data), ignore this update.
+        if (hasActiveSearch && !isRelevantToActiveSearch) {
+            // But make sure we don't block normal folders if they happen to be open elsewhere
+            // (Only skip if this directory change has nothing to do with any active lister).
+            bool isNeededByOtherListers = false;
+            for (auto it = itemsInUse.cbegin(); it != itemsInUse.cend(); ++it) {
+                if (it.key() == dir || it.key().isParentOf(dir)) {
+                    isNeededByOtherListers = true;
+                    break;
+                }
+            }
+            if (!isNeededByOtherListers) {
+                return; // Safely ignore unrelated external changes (e.g., clipboard/klipper)
+            }
+        }
+
+        // If we found matching active searches, redirect the update to those filenamesearch URLs.
+        if (!searchUrlsToUpdate.isEmpty()) {
+            for (const QUrl &searchUrl : searchUrlsToUpdate) {
+                updateDirectory(searchUrl); // Recursively trigger update on the virtual search URL
+            }
+            return;
+        }
+    }
+
+    // Prevent self-restart loops if a filenamesearch update is already running for this exact URL.
+    if (dir.scheme().startsWith(QLatin1String("filenamesearch"))) {
+        if (jobForUrl(dir)) {
+            return; // Search job is already in progress, avoid duplicate re-triggers
+        }
+    }
+
     if (!checkUpdate(dir)) {
         auto parentDir = cleanUpTrailingSlash(dir.adjusted(QUrl::RemoveFilename));
         if (checkUpdate(parentDir)) {
@@ -789,6 +865,12 @@ KFileItem KCoreDirListerCache::findByUrl(const KCoreDirLister *lister, const QUr
 
 void KCoreDirListerCache::slotFilesAdded(const QString &dir /*url*/) // from KDirNotify signals
 {
+    // Virtual search protocols do not receive external physical file system changes.
+    // Ignore them here so old search history broadcasted over D-Bus doesn't trigger updates.
+    if (dir.startsWith(QLatin1String("filenamesearch")) || dir.startsWith(QLatin1String("tags"))) {
+        return;
+    }
+
     QUrl urlDir(dir);
     itemsAddedInDirectory(urlDir);
 }
