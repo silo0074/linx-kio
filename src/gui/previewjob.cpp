@@ -229,10 +229,32 @@ void PreviewJobPrivate::startPreview()
 
     for (const KPluginMetaData &plugin : plugins) {
         bool pluginIsEnabled = setupData.enabledPluginIds.contains(plugin.pluginId());
+        const bool isStandard = plugin.category() == QStringLiteral("standardthumbnailer");
         const auto mimeTypes = plugin.mimeTypes();
+
         for (const QString &mimeType : mimeTypes) {
-            if (pluginIsEnabled && !setupData.pluginByMimeTable.contains(mimeType)) {
-                setupData.pluginByMimeTable.insert(mimeType, plugin);
+            if (pluginIsEnabled) {
+                auto it = setupData.pluginByMimeTable.find(mimeType);
+
+                // If the slot is empty, insert it
+                if (it == setupData.pluginByMimeTable.end()) {
+                    // Prevent standard thumbnailers from claiming specific video/* types if a wildcard handles them,
+                    // OR check if a wildcard category already exists.
+                    if (isStandard && mimeType.startsWith(QLatin1String("video/"))) {
+                        // Check if a non-standard handler for video/* already exists
+                        auto wildcardIt = setupData.pluginByMimeTable.find(QStringLiteral("video/*"));
+                        if (wildcardIt != setupData.pluginByMimeTable.constEnd() && wildcardIt->category() != QStringLiteral("standardthumbnailer")) {
+                            continue; // Skip inserting standard video thumbnailer, let wildcard native plugin win
+                        }
+                    }
+                    setupData.pluginByMimeTable.insert(mimeType, plugin);
+                } else if (isStandard && it->category() != QStringLiteral("standardthumbnailer")) {
+                    // Do not let standard thumbnailer overwrite a native plugin
+                    continue;
+                } else if (!isStandard && it->category() == QStringLiteral("standardthumbnailer")) {
+                    // Native plugin takes precedence over standard thumbnailer
+                    setupData.pluginByMimeTable.insert(mimeType, plugin);
+                }
             }
         }
     }
