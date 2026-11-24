@@ -63,7 +63,7 @@ KCoreDirListerCache::KCoreDirListerCache()
     : itemsCached(s_maxCachedDirectories)
     , m_cacheHiddenFiles(s_maxCachedDotHiddenFiles)
 {
-    qCDebug(KIO_CORE_DIRLISTER);
+    qCDebug(KIO_CORE_DIRLISTER) << "+KCoreDirListerCache";
 
     cachedDirectoryLifetime = s_cachedDirectoryLifetime;
     cachePruneTimer.setInterval(cachedDirectoryLifetime);
@@ -87,7 +87,7 @@ KCoreDirListerCache::KCoreDirListerCache()
 
 KCoreDirListerCache::~KCoreDirListerCache()
 {
-    qCDebug(KIO_CORE_DIRLISTER);
+    qCDebug(KIO_CORE_DIRLISTER) << "~KCoreDirListerCache";
 
     qDeleteAll(itemsInUse);
     itemsInUse.clear();
@@ -577,8 +577,7 @@ void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister, const QUrl &_url, b
 
 void KCoreDirListerCache::updateDirectory(const QUrl &_dir)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << _dir;
-
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::updateDirectory:" << _dir;
     QUrl dir = cleanUpTrailingSlash(_dir);
 
     // Check if the file path contains any hidden directory components (e.g. /home/user/.cache/...)
@@ -867,7 +866,7 @@ void KCoreDirListerCache::slotFilesAdded(const QString &dir /*url*/) // from KDi
 {
     // Virtual search protocols do not receive external physical file system changes.
     // Ignore them here so old search history broadcasted over D-Bus doesn't trigger updates.
-    if (dir.startsWith(QLatin1String("filenamesearch")) || dir.startsWith(QLatin1String("tags"))) {
+    if (dir.startsWith(QLatin1String("filenamesearch"))) {
         return;
     }
 
@@ -877,7 +876,7 @@ void KCoreDirListerCache::slotFilesAdded(const QString &dir /*url*/) // from KDi
 
 void KCoreDirListerCache::itemsAddedInDirectory(const QUrl &urlDir)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << urlDir;
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::itemsAddedInDirectory:" << urlDir;
     const QList<QUrl> urls = directoriesForCanonicalPath(urlDir);
     for (const QUrl &u : urls) {
         updateDirectory(u);
@@ -891,7 +890,7 @@ void KCoreDirListerCache::slotFilesRemoved(const QStringList &fileList) // from 
 
 void KCoreDirListerCache::slotFilesRemoved(const QList<QUrl> &fileList)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << fileList.count();
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::slotFilesRemoved:" << fileList.count();
     // Group notifications by parent dirs (usually there would be only one parent dir)
     QMap<QUrl, KFileItemList> removedItemsByDir;
     QList<QUrl> deletedSubdirs;
@@ -969,7 +968,7 @@ void KCoreDirListerCache::slotFilesRemoved(const QList<QUrl> &fileList)
 
 void KCoreDirListerCache::slotFilesChanged(const QStringList &fileList) // from KDirNotify signals
 {
-    qCDebug(KIO_CORE_DIRLISTER) << fileList;
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::slotFilesChanged: fileList:" << fileList;
     QList<QUrl> dirsToUpdate;
     for (const QString &fileUrl : fileList) {
         const QUrl url(fileUrl);
@@ -1185,7 +1184,7 @@ QList<QUrl> KCoreDirListerCache::directoriesForCanonicalPath(const QUrl &dir) co
 // but it can also be called for a file.
 void KCoreDirListerCache::slotFileDirty(const QString &path)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << path;
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::slotFileDirty:" << path;
     QUrl url = cleanUpTrailingSlash(QUrl::fromLocalFile(path));
     // File or dir?
     bool isDir;
@@ -1267,7 +1266,7 @@ void KCoreDirListerCache::handleFileDirty(const QUrl &url)
 
 void KCoreDirListerCache::slotFileCreated(const QString &path) // from KDirWatch
 {
-    qCDebug(KIO_CORE_DIRLISTER) << path;
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::slotFileCreated:" << path;
     // XXX: how to avoid a complete rescan here?
     // We'd need to stat that one file separately and refresh the item(s) for it.
     QUrl fileUrl(QUrl::fromLocalFile(path));
@@ -1276,7 +1275,7 @@ void KCoreDirListerCache::slotFileCreated(const QString &path) // from KDirWatch
 
 void KCoreDirListerCache::slotFileDeleted(const QString &path) // from KDirWatch
 {
-    qCDebug(KIO_CORE_DIRLISTER) << path;
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::slotFileDeleted:" << path;
     const QString fileName = QFileInfo(path).fileName();
     QUrl dirUrl(QUrl::fromLocalFile(path));
     QStringList fileUrls;
@@ -1827,7 +1826,7 @@ void KCoreDirListerCache::emitRedirections(const QUrl &_oldUrl, const QUrl &_new
 
 void KCoreDirListerCache::removeDirFromCache(const QUrl &dir)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << dir;
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::removeDirFromCache:" << dir;
     const QList<QUrl> cachedDirs = itemsCached.keys(); // seems slow, but there's no qcache iterator...
     for (const QUrl &cachedDir : cachedDirs) {
         if (dir == cachedDir || dir.isParentOf(cachedDir)) {
@@ -2122,7 +2121,7 @@ void KCoreDirListerCache::itemsDeleted(const QList<KCoreDirLister *> &listers, c
 
 void KCoreDirListerCache::deleteDir(const QUrl &_dirUrl)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << _dirUrl;
+    qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::deleteDir:" << _dirUrl;
     // unregister and remove the children of the deleted item.
     // Idea: tell all the KCoreDirListers that they should forget the dir
     //       and then remove it from the cache.
@@ -2195,7 +2194,7 @@ void KCoreDirListerCache::processPendingUpdates()
     std::set<KCoreDirLister *> listers;
     QList<QUrl> removedUrls;
     for (const QString &file : pendingUpdates) { // always a local path
-        qCDebug(KIO_CORE_DIRLISTER) << file;
+        qCDebug(KIO_CORE_DIRLISTER) << "KCoreDirListerCache::processPendingUpdates:" << file;
         QUrl u = QUrl::fromLocalFile(file);
         KFileItem item = findByUrl(nullptr, u); // search all items
         if (!item.isNull()) {
