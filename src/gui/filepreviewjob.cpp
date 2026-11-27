@@ -11,6 +11,7 @@
 #include "filepreviewjob.h"
 
 #include "filecopyjob.h"
+#include "fusemountjob.h"
 #include "kiogui_debug.h"
 #include "standardthumbnailjob_p.h"
 #include "statjob.h"
@@ -44,19 +45,14 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFutureWatcher>
+#include <QIcon>
 #include <QJsonArray>
 #include <QMimeDatabase>
+#include <QPainter>
 #include <QSaveFile>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtConcurrentRun>
-
-#ifdef WITH_QTDBUS
-#include <QDBusConnection>
-#include <QDBusError>
-
-#include "kiofuse_interface.h"
-#endif
 
 using namespace KIO;
 using namespace Qt::Literals;
@@ -96,6 +92,15 @@ static void removeLocalCopy(const QString &path, [[maybe_unused]] int attemptsLe
         removeLocalCopy(path, attemptsLeft - 1);
     });
 #endif
+}
+
+// Remove check once kio-extras version with a capable thumbnail worker can be surely assumed on all systems
+// First version is part of Gear 26.12
+// Small disadvantage: KProtocolInfo is cached for process runtime, won't notice when worker is updated
+static bool isRawFolderThumbCapableWorker()
+{
+    static const bool isCapable = KProtocolInfo::capabilities(QStringLiteral("thumbnail")).contains(QLatin1StringView("SupportsProvidedFolderIcon"));
+    return isCapable;
 }
 
 FilePreviewJob::FilePreviewJob(const KFileItem &fileItem, int parentDirDeviceId, const PreviewOptions &options, const PreviewSetupData &setupData)
@@ -431,19 +436,13 @@ void FilePreviewJob::getOrCreateThumbnail()
 
 void FilePreviewJob::createThumbnailViaFuse(const QUrl &fileUrl, const QUrl &localUrl)
 {
-#if defined(WITH_QTDBUS) && !defined(Q_OS_ANDROID)
-    org::kde::KIOFuse::VFS kiofuse_iface(QStringLiteral("org.kde.KIOFuse"), QStringLiteral("/org/kde/KIOFuse"), QDBusConnection::sessionBus());
-    kiofuse_iface.setTimeout(s_kioFuseMountTimeout);
-    QDBusPendingReply<QString> reply = kiofuse_iface.mountUrl(fileUrl.toString());
-    QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(reply, this);
+    auto *mountJob = new KIO::FuseMountJob(fileUrl, this);
+    mountJob->setTimeout(s_kioFuseMountTimeout);
 
-    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, localUrl](QDBusPendingCallWatcher *watcher) {
-        QDBusPendingReply<QString> reply = *watcher;
-        watcher->deleteLater();
-
-        if (reply.isError()) {
+    connect(mountJob, &KJob::result, this, [this, mountJob, localUrl]() {
+        if (mountJob->error()) {
             // Don't try kio-fuse again if it is not available
-            if (reply.error().type() == QDBusError::ServiceUnknown || reply.error().type() == QDBusError::NoReply) {
+            if (mountJob->error() == KIO::ERR_UNSUPPORTED_ACTION || mountJob->error() == KIO::ERR_SERVER_TIMEOUT) {
                 m_tryKioFuse = false;
             }
 
@@ -451,12 +450,10 @@ void FilePreviewJob::createThumbnailViaFuse(const QUrl &fileUrl, const QUrl &loc
             createThumbnailViaLocalCopy(localUrl);
         } else {
             // Use file exposed via the local fuse mount point
-            createThumbnail(reply.value());
+            createThumbnail(mountJob->localPath());
         }
     });
-#else
-    createThumbnailViaLocalCopy(localUrl);
-#endif
+    mountJob->start();
 }
 
 void FilePreviewJob::slotGetOrCreateThumbnail(KJob *job)
@@ -613,8 +610,27 @@ void FilePreviewJob::createThumbnail(const QString &pixPath)
     int thumb_height = m_options.size.height();
     if (save) {
         thumb_width = thumb_height = m_cacheSize;
-    }
+    } else if (isRawFolderThumbCapableWorker() && m_fileItem.isDir()) {
+        // request raw content preview without folder background, in case the worker supports it
+        // first prepare folder icon locally, needs to be done in advance to know the icon dimension
+        const int extent = qMin(thumb_width, thumb_height);
+        m_folderPreviewBaseLayer = QIcon::fromTheme(m_fileItem.iconName()).pixmap(QSize(extent, extent), m_options.devicePixelRatio).toImage();
+        // Scale up base icon to ensure overlays are rendered with
+        // the best quality possible even for low-res custom folder icons
+        const int physicalExtent = qRound(extent * m_options.devicePixelRatio);
+        if (qMax(m_folderPreviewBaseLayer.width(), m_folderPreviewBaseLayer.height()) < physicalExtent) {
+            m_folderPreviewBaseLayer = m_folderPreviewBaseLayer.scaled(physicalExtent, physicalExtent, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
 
+        // Note: using physical pixels here, not logical ones,
+        // given precise data from above scaling needs to be available to the worker
+        // normalizing by devicePixelRatio again would add rounding errors
+        const int folderPhysicalWidth = m_folderPreviewBaseLayer.width();
+        const int folderPhysicalHeight = m_folderPreviewBaseLayer.height();
+        // add flags to job
+        m_transferjob->addMetaData(QStringLiteral("rawFolderPhysicalWidth"), QString::number(folderPhysicalWidth));
+        m_transferjob->addMetaData(QStringLiteral("rawFolderPhysicalHeight"), QString::number(folderPhysicalHeight));
+    }
     m_transferjob->addMetaData(QStringLiteral("mimeType"), m_fileItem.mimetype());
     m_transferjob->addMetaData(QStringLiteral("width"), QString::number(thumb_width));
     m_transferjob->addMetaData(QStringLiteral("height"), QString::number(thumb_height));
@@ -676,6 +692,15 @@ void FilePreviewJob::slotThumbData(KIO::Job *job, const QByteArray &data)
         // fallback a raw QImage
         str >> thumb;
         thumb.setDevicePixelRatio(imgDevicePixelRatio);
+    }
+
+    // compose folder thumbnail by blitting the raw content preview onto the folder
+    if (isRawFolderThumbCapableWorker() && m_fileItem.isDir()) {
+        QPainter p;
+        p.begin(&m_folderPreviewBaseLayer);
+        p.drawImage(0, 0, thumb);
+        p.end();
+        thumb = m_folderPreviewBaseLayer;
     }
 
     slotStandardThumbData(job, thumb);

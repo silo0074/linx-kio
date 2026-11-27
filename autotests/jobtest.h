@@ -64,11 +64,13 @@ private Q_SLOTS:
     void killedMoveFlushesRemovableDestination();
     void moveToTargetUrlFlushesRemovableDestination();
     void copyLargeFileWithWritebackWindow();
+    void writebackWindowKeepsFileStartCached();
     void putLargeFileWithWritebackWindow_data();
     void putLargeFileWithWritebackWindow();
     void copyFileToSetgidDirectory_data();
     void copyFileToSetgidDirectory();
     void copyFilePreservesAcl();
+    void copyFileWithItsOwnModeDropsAcl();
     void testCopyFilePermissionsToSamePartition();
     void testMkdirPermissionsAndOwnership();
     void copyDirectoryToSamePartition();

@@ -63,6 +63,7 @@ endif()
 if (NOT WIN32)
   ecm_add_tests(
     jobtest.cpp
+    copyjobtest.cpp
     kfileitemtest.cpp
     mkpathjobtest.cpp
     krecentdocumenttest.cpp
@@ -73,6 +74,13 @@ if (NOT WIN32)
   if(ACL_FOUND)
     target_link_libraries(jobtest ${ACL_LIBS}) # copyFilePreservesAcl()
   endif()
+endif()
+
+if (HAVE_QTDBUS)
+  ecm_add_test(
+    fusemountjobtest.cpp
+    LINK_LIBRARIES KF6::KIOCore Qt6::DBus Qt6::Test
+  )
 endif()
 
 ecm_add_test(
@@ -181,6 +189,7 @@ ecm_add_tests(
  pastetest.cpp
  renamefiledialogtest.cpp
  kurifiltersearchprovideractionstest.cpp
+ kurlcompletiontest.cpp
  openwithtest.cpp
  ENVIRONMENT QT_QPA_PLATFORM=offscreen
  LINK_LIBRARIES KF6::KIOCore KF6::KIOWidgets Qt6::Test ${DBUS_LIB}
@@ -195,7 +204,6 @@ if (NOT WIN32)
     fileundomanagertest.cpp
     kdirmodeltest.cpp
     kdynamicjobtrackernowidgetstest.cpp
-    kurlcompletiontest.cpp
     ENVIRONMENT QT_QPA_PLATFORM=offscreen
     LINK_LIBRARIES KF6::KIOCore KF6::KIOWidgets Qt6::Test ${DBUS_LIB}
   )

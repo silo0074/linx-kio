@@ -14,6 +14,8 @@
 #if HAVE_POSIX_ACL
 #include <cstring>
 #include <sys/acl.h>
+
+#include "../src/aclhelpers_p.h"
 #endif
 
 #include "kio/job.h"
@@ -67,6 +69,9 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h> // for readlink
+#endif
+#ifdef Q_OS_LINUX
+#include <sys/mman.h>
 #endif
 
 using namespace Qt::StringLiterals;
@@ -453,7 +458,7 @@ void JobTest::flushRemovableFolder()
 void JobTest::putPermissionKept()
 {
     const QString filePath = homeTmpDir() + "fileFromHome";
-    QVERIFY2(::chmod(filePath.toUtf8(), 0644) == 0, strerror(errno));
+    QVERIFY2(::chmod(filePath.toUtf8().constData(), 0644) == 0, strerror(errno));
 
     QUrl u = QUrl::fromLocalFile(filePath);
     KIO::TransferJob *job = KIO::put(u, -1, KIO::Overwrite | KIO::HideProgressInfo);
@@ -771,10 +776,8 @@ bool JobTest::setXattr(const QString &dest)
     xattrWriter.setProcessChannelMode(QProcess::MergedChannels);
 
     QHash<QString, QString> attrs = getSampleXattrs();
-    QHashIterator<QString, QString> i(attrs);
-    while (i.hasNext()) {
-        i.next();
-        QStringList arguments = m_setXattrFormatArgs(i.key(), i.value(), dest);
+    for (const auto &[key, value] : attrs.asKeyValueRange()) {
+        QStringList arguments = m_setXattrFormatArgs(key, value, dest);
         xattrWriter.start(m_setXattrCmd, arguments);
         xattrWriter.waitForStarted();
         xattrWriter.waitForFinished(-1);
@@ -1479,6 +1482,82 @@ void JobTest::copyLargeFileWithWritebackWindow()
     QVERIFY(source.readAll() == copy.readAll());
 }
 
+#ifdef Q_OS_LINUX
+// Whether each page of the file from offset to offset + length is in the page cache.
+static std::vector<bool> pagesInCache(const QString &path, qint64 offset, qint64 length)
+{
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0) {
+        return {};
+    }
+    const long pageSize = ::sysconf(_SC_PAGESIZE);
+    void *map = ::mmap(nullptr, length, PROT_READ, MAP_SHARED, fd, offset);
+    ::close(fd);
+    if (map == MAP_FAILED) {
+        return {};
+    }
+    std::vector<unsigned char> resident((length + pageSize - 1) / pageSize);
+    const bool ok = ::mincore(map, length, resident.data()) == 0;
+    ::munmap(map, length);
+    if (!ok) {
+        return {};
+    }
+    std::vector<bool> cached;
+    for (unsigned char page : resident) {
+        cached.push_back(page & 1);
+    }
+    return cached;
+}
+#endif
+
+void JobTest::writebackWindowKeepsFileStartCached()
+{
+#ifndef Q_OS_LINUX
+    QSKIP("The writeback window and mincore are Linux only");
+#else
+    // After a put to a removable device, the start of the file stays in memory, the rest does not.
+    // A put writes through the page cache, where a copy can share the extents of its source.
+    qputenv("KIO_FILE_FORCE_REMOVABLE", "1");
+    const auto unsetRemovable = qScopeGuard([] {
+        qunsetenv("KIO_FILE_FORCE_REMOVABLE");
+    });
+
+    QTemporaryDir sandbox(homeTmpDir() + "writebackXXXXXX");
+    QVERIFY(sandbox.isValid());
+
+    // Several windows, so the early ones are written back during the put.
+    constexpr qint64 mib = 1024 * 1024;
+    constexpr int blocks = 32;
+    // Memory pressure can still evict the kept pages, so three files get the chance to keep them.
+    bool startCached = false;
+    for (int attempt = 0; attempt < 3 && !startCached; ++attempt) {
+        const QString dest = sandbox.filePath(QStringLiteral("large_put%1").arg(attempt));
+        KIO::TransferJob *job = KIO::put(QUrl::fromLocalFile(dest), -1, KIO::HideProgressInfo);
+        job->setUiDelegate(nullptr);
+        int sent = 0;
+        connect(job, &KIO::TransferJob::dataReq, this, [&sent](KIO::Job *, QByteArray &data) {
+            if (sent < blocks) {
+                data = QByteArray(mib, char(sent));
+                ++sent;
+            }
+        });
+        QVERIFY2(job->exec(), qPrintable(job->errorString()));
+
+        // The second MiB is in an early window, written back and dropped.
+        const std::vector<bool> dropped = pagesInCache(dest, mib, mib);
+        QVERIFY(!dropped.empty());
+        if (std::ranges::all_of(dropped, std::identity())) {
+            QSKIP("This filesystem keeps written-back pages in the page cache");
+        }
+
+        const std::vector<bool> start = pagesInCache(dest, 0, 16 * 1024);
+        QVERIFY(!start.empty());
+        startCached = std::ranges::all_of(start, std::identity());
+    }
+    QVERIFY(startCached);
+#endif
+}
+
 void JobTest::putLargeFileWithWritebackWindow_data()
 {
     QTest::addColumn<bool>("removable");
@@ -1594,6 +1673,22 @@ void JobTest::copyFileToSetgidDirectory()
 #endif
 }
 
+#if HAVE_POSIX_ACL
+// A named-user entry makes the ACL extended. It names the current user, the one uid a user
+// namespace always maps. The full-rights mask keeps "#effective" notes out of acl_to_text(), so
+// the texts compare as strings.
+static bool setExtendedAcl(const QByteArray &path)
+{
+    const QByteArray text = "u::rw-,u:" + QByteArray::number(::getuid()) + ":rwx,g::r--,m::rwx,o::r--";
+    acl_t want = acl_from_text(text.constData());
+    const bool set = want && acl_valid(want) == 0 && acl_set_file(path.constData(), ACL_TYPE_ACCESS, want) == 0;
+    if (want) {
+        acl_free(want);
+    }
+    return set;
+}
+#endif
+
 void JobTest::copyFilePreservesAcl()
 {
 #if !HAVE_POSIX_ACL
@@ -1616,16 +1711,9 @@ void JobTest::copyFilePreservesAcl()
     const QByteArray srcEnc = QFile::encodeName(src);
     const QByteArray destEnc = QFile::encodeName(dest);
 
-    // A named-user entry makes this an *extended* ACL (stored as the system.posix_acl_access
-    // xattr); a full-rights mask avoids acl_to_text "#effective" annotations so a plain string
-    // comparison suffices.
-    acl_t want = acl_from_text("u::rw-,u:0:rwx,g::r--,m::rwx,o::r--");
-    QVERIFY(want);
-    if (acl_valid(want) != 0 || acl_set_file(srcEnc.constData(), ACL_TYPE_ACCESS, want) != 0) {
-        acl_free(want);
+    if (!setExtendedAcl(srcEnc)) {
         QSKIP("Filesystem under the test home does not support POSIX ACLs");
     }
-    acl_free(want);
 
     auto aclText = [](const QByteArray &path) {
         acl_t acl = acl_get_file(path.constData(), ACL_TYPE_ACCESS);
@@ -1658,6 +1746,34 @@ void JobTest::copyFilePreservesAcl()
     copyJob->setUiDelegateExtension(nullptr);
     QVERIFY2(copyJob->exec(), qPrintable(copyJob->errorString()));
     QCOMPARE(aclText(destEnc), srcAcl);
+#endif
+}
+
+void JobTest::copyFileWithItsOwnModeDropsAcl()
+{
+#if !HAVE_POSIX_ACL
+    QSKIP("POSIX ACL support not compiled in");
+#else
+    const QString src = homeTmpDir() + "fileWithAclOwnMode";
+    const QString dest = homeTmpDir() + "fileWithAclOwnMode_copied";
+    createTestFile(src);
+    // listRecursive() compares homeTmpDir() with a fixed list, which these files are not part of.
+    auto cleanup = qScopeGuard([&] {
+        QFile::remove(src);
+        QFile::remove(dest);
+    });
+    if (!setExtendedAcl(QFile::encodeName(src))) {
+        QSKIP("Filesystem under the test home does not support POSIX ACLs");
+    }
+
+    auto *job = KIO::file_copy(QUrl::fromLocalFile(src), QUrl::fromLocalFile(dest), 0600, KIO::HideProgressInfo);
+    job->setUiDelegate(nullptr);
+    QVERIFY2(job->exec(), qPrintable(job->errorString()));
+
+    QCOMPARE(KIO::ACLPortability::acl_extended_file(QFile::encodeName(dest).constData()), 0);
+    QT_STATBUF destStat;
+    QCOMPARE(QT_STAT(QFile::encodeName(dest).constData(), &destStat), 0);
+    QCOMPARE(destStat.st_mode & 07777, mode_t(0600));
 #endif
 }
 
@@ -3754,7 +3870,9 @@ void JobTest::copyPercentExcludesTheFileInHand()
         QVERIFY2(percents.at(i) >= percents.at(i - 1),
                  qPrintable(QStringLiteral("the percentage went from %1 back to %2").arg(percents.at(i - 1)).arg(percents.at(i))));
     }
-    QVERIFY2(samples > 1, qPrintable(QStringLiteral("only %1 report(s) while copying").arg(samples)));
+    // One sample is enough: a run of local files is copied by one worker command, which names the
+    // file it is on when it starts and then reports on its own gate.
+    QVERIFY2(samples >= 1, "no report while copying");
 
     // The count is on the file being copied.
     if (!countMismatches.isEmpty()) {

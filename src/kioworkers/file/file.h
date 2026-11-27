@@ -62,6 +62,8 @@ private:
 };
 #endif
 
+class QDataStream;
+
 class FileProtocol : public QObject, public KIO::WorkerBase
 {
     Q_OBJECT
@@ -89,10 +91,12 @@ public:
     KIO::WorkerResult truncate(KIO::filesize_t length) override;
     /*!
      * \value All Every attribute the source lists, ACLs included.
+     * \value ExcludeAcl Every attribute except the POSIX ACLs, for a copy given its own mode.
      * \value User Only the user namespace on Linux. Other systems list their user attributes only.
      */
     enum class XattrNamespaces {
         All,
+        ExcludeAcl,
         User,
     };
     bool copyXattrs(const int src_fd, const int dest_fd, XattrNamespaces namespaces = XattrNamespaces::All);
@@ -113,6 +117,8 @@ public:
     // Writes back the data of the filesystem that holds the folder, when it is on a removable device.
     KIO::WorkerResult flushRemovableFolder(const QString &folder);
 #endif
+    // Copies a list of local files, the special() sub-command 4. POSIX only.
+    KIO::WorkerResult batchCopy(QDataStream &stream);
 
 #if HAVE_POSIX_ACL
     static bool isExtendedACL(acl_t acl);

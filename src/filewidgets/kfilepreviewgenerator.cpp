@@ -229,6 +229,11 @@ public:
     bool m_iconUpdatesPaused = false;
 
     /*
+     * True if the app is watched for palette changes, not some widget
+     */
+    bool m_appPaletteWatched = false;
+
+    /*
      * If the value is 0, the slot
      * updateIcons(const QModelIndex&, const QModelIndex&) has
      * been triggered by an external data change.
@@ -697,8 +702,8 @@ void KFilePreviewGeneratorPrivate::clearCutItemsCache()
     KFileItemList previews;
     // Reset the icons of all items that are stored in the cache
     // to use their default MIME type icon.
-    for (auto it = m_cutItemsCache.cbegin(); it != m_cutItemsCache.cend(); ++it) {
-        const QModelIndex index = dirModel->indexForUrl(it.key());
+    for (const auto &url : m_cutItemsCache.keys()) {
+        const QModelIndex index = dirModel->indexForUrl(url);
         if (index.isValid()) {
             dirModel->setData(index, QIcon(), Qt::DecorationRole);
             if (m_previewShown) {
@@ -1152,15 +1157,37 @@ KFilePreviewGenerator::KFilePreviewGenerator(QAbstractItemView *parent)
     , d(new KFilePreviewGeneratorPrivate(this, new KIO::DefaultViewAdapter(parent, this), parent->model()))
 {
     d->m_itemView = parent;
+    d->m_appPaletteWatched = false;
+    parent->installEventFilter(this);
 }
 
 KFilePreviewGenerator::KFilePreviewGenerator(KAbstractViewAdapter *parent, QAbstractProxyModel *model)
     : QObject(parent)
     , d(new KFilePreviewGeneratorPrivate(this, parent, model))
 {
+    d->m_appPaletteWatched = true;
+    qApp->installEventFilter(this);
 }
 
 KFilePreviewGenerator::~KFilePreviewGenerator() = default;
+
+// TODO: add instead a signal paletteChanged to KAbstractViewAdapter and have the adapter watch out for changes
+// avoids the expensive filtering on the app instance (gets all the events of all UI tree objects)
+bool KFilePreviewGenerator::eventFilter(QObject *watched, QEvent *event)
+{
+    if (d->m_appPaletteWatched ? ((watched == qApp) && (event->type() == QEvent::ApplicationPaletteChange))
+                               : ((watched == d->m_itemView) && (event->type() == QEvent::PaletteChange))) {
+        if (d->m_previewShown) {
+            // Only folder thumbnails might need to be reset here,
+            // given the icon used as background can be rendered based on app color palette.
+            // For simple code and as a app color palette changes do not often happen,
+            // the whole cache is discarded here.
+            updateIcons();
+        }
+    }
+
+    return QObject::eventFilter(watched, event);
+}
 
 void KFilePreviewGenerator::setPreviewShown(bool show)
 {

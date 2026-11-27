@@ -12,6 +12,7 @@
 
 // The copying side of the file worker: FileProtocol::copy() and the helpers only it uses.
 
+#include "batchcopypackets_p.h"
 #include "file.h"
 #include "kmountpoint_p.h"
 #include "stat_unix.h"
@@ -24,6 +25,7 @@
 
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QMutex>
 #include <QScopeGuard>
@@ -37,6 +39,8 @@
 #include <KLocalizedString>
 #include <QDebug>
 #include <kmountpoint.h>
+
+#include <QDataStream>
 
 #include <cerrno>
 #include <condition_variable>
@@ -172,7 +176,8 @@ bool FileProtocol::copyXattrs(const int src_fd, const int dest_fd, XattrNamespac
 #endif
         QByteArray key(keyPtr, keyLen);
 #if HAVE_SYS_XATTR_H && !defined(Q_OS_MAC)
-        if (namespaces == XattrNamespaces::User && !key.startsWith("user.")) {
+        if ((namespaces == XattrNamespaces::User && !key.startsWith("user."))
+            || (namespaces == XattrNamespaces::ExcludeAcl && key.startsWith("system.posix_acl_"))) {
             next_key();
             continue;
         }
@@ -241,6 +246,21 @@ bool FileProtocol::copyXattrs(const int src_fd, const int dest_fd, XattrNamespac
 
 namespace
 {
+// One file of a batch copy command, which copies many local files in one worker command.
+struct BatchCopyOp {
+    int index; // position in the request
+    QString src;
+    QString dest;
+};
+
+// What became of one file of a batch. CopyOutcome is the result of the copy itself.
+enum class BatchItemResult {
+    Copied,
+    Conflict, // the destination exists, the job resolves it
+    Deferred, // this file failed, the job copies it on its own
+    BatchFailed, // this file failed in a way that stops the whole batch
+};
+
 enum class CopyOutcome {
     Copied,
     Conflict,
@@ -287,6 +307,23 @@ struct CopyReport {
     int err = 0;
     bool readFailed = false; // a read error on the source, as against a write error on the destination
 };
+
+// An error that every next file of the batch would hit as well.
+bool isFatalBatchCopyError(int err)
+{
+    switch (err) {
+    case ENOSPC:
+    case EDQUOT:
+    case EROFS:
+    case EIO:
+    case ENXIO:
+    case EMFILE:
+    case ENFILE:
+        return true;
+    default:
+        return false;
+    }
+}
 
 // Smaller chunks measured ~25-30% slower on large cold copies.
 static constexpr size_t s_copyChunk = 512 * 1024;
@@ -335,6 +372,10 @@ struct AdaptiveChunk {
 // The first window is s_minWindow, and a window at most doubles the one before it.
 static constexpr off_t s_minWindow = 1024 * 1024;
 static constexpr std::chrono::milliseconds s_windowWriteback = 200ms;
+
+// The start of the file stays in the page cache after its writeback, so the 16 KiB that
+// QMimeDatabase reads to find its type by content come from memory while the device is busy.
+[[maybe_unused]] static constexpr off_t s_cachedHead = 16 * 1024;
 
 // How often a copy that waits for a window checks whether it was cancelled.
 static constexpr std::chrono::milliseconds s_cancelCheck = 100ms;
@@ -468,9 +509,10 @@ private:
             constexpr unsigned writeAndWait = SYNC_FILE_RANGE_WAIT_BEFORE | SYNC_FILE_RANGE_WRITE | SYNC_FILE_RANGE_WAIT_AFTER;
             const int failure = ::sync_file_range(helperFd, range.start, range.end - range.start, writeAndWait) == 0 ? 0 : errno;
 #if HAVE_FADVISE
-            if (failure == 0) {
-                // Written back and not read again: the pages can go.
-                ::posix_fadvise(helperFd, range.start, range.end - range.start, POSIX_FADV_DONTNEED);
+            // The written-back pages leave the page cache, except those of the start of the file.
+            const off_t dropStart = qMax(range.start, s_cachedHead);
+            if (failure == 0 && dropStart < range.end) {
+                ::posix_fadvise(helperFd, dropStart, range.end - dropStart, POSIX_FADV_DONTNEED);
             }
 #endif
             const qint64 elapsedNs = qMax<qint64>(timer.nsecsElapsed(), 1);
@@ -722,7 +764,8 @@ PreserveFn makePreserveFn(FileProtocol *worker, uid_t euid)
     return [worker, euid](int sourceFd, int destFd, const struct stat &st, const CopyRequest &request, bool destFreshlyCreated, DestDirGroup destDirGroup) {
         preserveAttrs(sourceFd, destFd, st, request, destFreshlyCreated, euid, destDirGroup);
 #if HAVE_SYS_XATTR_H || HAVE_SYS_EXTATTR_H
-        worker->copyXattrs(sourceFd, destFd);
+        const auto namespaces = request.preserveAcl ? FileProtocol::XattrNamespaces::All : FileProtocol::XattrNamespaces::ExcludeAcl;
+        worker->copyXattrs(sourceFd, destFd, namespaces);
 #else
         Q_UNUSED(worker)
 #endif
@@ -1114,8 +1157,338 @@ WorkerResult FileProtocol::flushRemovableFolder(const QString &folder)
         const int err = errno;
         return WorkerResult::fail((err == ENOSPC || err == EDQUOT) ? KIO::ERR_DISK_FULL : KIO::ERR_CANNOT_WRITE, folder);
     }
+    // Clear message once done to avoid "finished: writing copied data" notification.
+    infoMessage(QString());
 #endif
     return WorkerResult::pass();
+}
+
+namespace
+{
+// A folder held open by its path, while the files in it are copied.
+class HeldDir
+{
+public:
+    enum class HoldResult {
+        Failed, // errno is set
+        AlreadyHeld,
+        Opened, // in place of the folder held before
+    };
+
+    HeldDir() = default;
+    ~HeldDir()
+    {
+        if (m_fd >= 0) {
+            ::close(m_fd);
+        }
+    }
+    Q_DISABLE_COPY_MOVE(HeldDir)
+
+    HoldResult hold(const QString &dir)
+    {
+        if (m_fd >= 0 && dir == m_path) {
+            return HoldResult::AlreadyHeld;
+        }
+        const int fd = ::open(QFile::encodeName(dir).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (fd < 0) {
+            return HoldResult::Failed;
+        }
+        if (m_fd >= 0) {
+            ::close(m_fd);
+        }
+        m_fd = fd;
+        m_path = dir;
+        return HoldResult::Opened;
+    }
+    int fd() const
+    {
+        return m_fd;
+    }
+
+private:
+    int m_fd = -1;
+    QString m_path;
+};
+
+using KilledFn = std::function<bool()>;
+
+// Copies the files of a batch one after the other, holding one source and one destination folder
+// open at a time.
+class BatchCopyEngine
+{
+public:
+    using ItemStartFn = std::function<void(int index)>;
+    using ItemResultFn = std::function<void(int index, BatchItemResult result)>;
+
+    BatchCopyEngine(PreserveFn preserve, gid_t egid, KilledFn isKilled, bool tryReflink)
+        : m_preserve(std::move(preserve))
+        , m_egid(egid)
+        , m_isKilled(std::move(isKilled))
+        , m_request{.tryReflink = tryReflink}
+    {
+    }
+    // Called with the running byte total while a file is copied.
+    void setProgressHook(std::function<void(KIO::filesize_t)> onProgress)
+    {
+        m_onProgress = std::move(onProgress);
+    }
+    // Returns the errno that stopped the batch, or 0 once every file was handled.
+    int copyFiles(const QList<BatchCopyOp> &ops, const ItemStartFn &onItemStart, const ItemResultFn &onItemResult);
+    // The bytes of the files copied so far.
+    KIO::filesize_t bytesCopied() const
+    {
+        return m_bytesCopied;
+    }
+    // True once a file went to a folder on a removable device.
+    bool copiedToRemovable() const
+    {
+        return m_copiedToRemovable;
+    }
+
+private:
+    // False with errno set when dir cannot be opened.
+    bool ensureSrcDir(const QString &dir)
+    {
+        return m_srcDir.hold(dir) != HeldDir::HoldResult::Failed;
+    }
+    bool ensureDestDir(const QString &dir)
+    {
+        const HeldDir::HoldResult result = m_destDir.hold(dir);
+        if (result == HeldDir::HoldResult::Opened) {
+            settleDestDir(dir);
+        }
+        return result != HeldDir::HoldResult::Failed;
+    }
+    // What the files copied to the folder just opened have in common.
+    void settleDestDir(const QString &dir)
+    {
+        const int fd = m_destDir.fd();
+        m_destDirGroup = destDirGroupFor(fd, m_egid);
+        // The same writeback as copy().
+        const WritebackPolicy writeback = writebackPolicyFor(fd, dir);
+        m_request.writebackWindow = writeback.window;
+        m_request.flushWindowedFile = writeback.flushWindowedFile;
+        const bool removable = isFolderOnRemovableDevice(fd, dir);
+        if (removable) {
+            m_copiedToRemovable = true;
+        }
+        // Besides a removable device, writebackPolicyFor() only gives a window to a network or FUSE
+        // mount.
+        m_deferDestDir = writeback.window > 0 && !removable;
+    }
+
+    PreserveFn m_preserve; // applies the permissions, times, owner and ACL of the source to each copied file
+    gid_t m_egid;
+    KilledFn m_isKilled;
+    std::function<void(KIO::filesize_t)> m_onProgress;
+    KIO::filesize_t m_bytesCopied = 0;
+    CopyRequest m_request; // the same for every file of the batch
+
+    HeldDir m_srcDir;
+    HeldDir m_destDir;
+    bool m_copiedToRemovable = false;
+    bool m_deferDestDir = false; // m_destDir is on a network or FUSE mount, the job copies its files
+    DestDirGroup m_destDirGroup; // the group of a file created in m_destDir
+};
+
+int BatchCopyEngine::copyFiles(const QList<BatchCopyOp> &ops, const ItemStartFn &onItemStart, const ItemResultFn &onItemResult)
+{
+    for (const auto &op : ops) {
+        if (m_isKilled()) {
+            return ECANCELED;
+        }
+        const QFileInfo src(op.src);
+        const QFileInfo dest(op.dest);
+
+        errno = 0;
+        if (!ensureSrcDir(src.path())) {
+            onItemResult(op.index, BatchItemResult::Deferred);
+            continue;
+        }
+        if (!ensureDestDir(dest.path())) {
+            const int err = errno;
+            if (isFatalBatchCopyError(err)) {
+                onItemResult(op.index, BatchItemResult::BatchFailed);
+                return err;
+            }
+            onItemResult(op.index, BatchItemResult::Deferred);
+            continue;
+        }
+        if (m_deferDestDir) {
+            onItemResult(op.index, BatchItemResult::Deferred);
+            continue;
+        }
+
+        onItemStart(op.index);
+
+        const CopyReport report = copyFileAt(m_srcDir.fd(),
+                                             QFile::encodeName(src.fileName()),
+                                             m_destDir.fd(),
+                                             QFile::encodeName(dest.fileName()),
+                                             m_destDirGroup,
+                                             m_request,
+                                             m_bytesCopied,
+                                             m_preserve,
+                                             m_isKilled,
+                                             m_onProgress);
+        switch (report.outcome) {
+        case CopyOutcome::Copied:
+            onItemResult(op.index, BatchItemResult::Copied);
+            break;
+        case CopyOutcome::Conflict:
+            onItemResult(op.index, BatchItemResult::Conflict);
+            break;
+        case CopyOutcome::Failed:
+            if (report.err == ECANCELED) {
+                return ECANCELED;
+            }
+            // A read error only concerns its own source file, such as a bad sector.
+            if (!report.readFailed && isFatalBatchCopyError(report.err)) {
+                onItemResult(op.index, BatchItemResult::BatchFailed);
+                return report.err;
+            }
+            onItemResult(op.index, BatchItemResult::Deferred);
+            break;
+        }
+    }
+    return 0;
+}
+
+// The files of a request, in the order that the engine copies them: the files of one folder follow
+// each other, so each folder is opened once. Each keeps its index in the request.
+QList<BatchCopyOp> sortedBatchCopyOps(const KIO::BatchCopyRequest &request)
+{
+    QList<BatchCopyOp> ops;
+    ops.reserve(request.files.size());
+    for (int i = 0; i < request.files.size(); ++i) {
+        ops.push_back({i, request.files.at(i).source, request.files.at(i).destination});
+    }
+    std::sort(ops.begin(), ops.end(), [](const BatchCopyOp &a, const BatchCopyOp &b) {
+        return a.src < b.src;
+    });
+    return ops;
+}
+
+// Sends the progress of a batch to the job, at most one progress packet and one processedSize
+// every 100 ms.
+class BatchProgressReporter
+{
+public:
+    explicit BatchProgressReporter(KIO::WorkerBase *worker)
+        : m_worker(worker)
+    {
+    }
+    // A file starts, after bytesDone bytes of the batch.
+    void started(int index, KIO::filesize_t bytesDone)
+    {
+        m_inFlight = index;
+        m_bytesDone = bytesDone;
+        if (due()) {
+            flush();
+        }
+    }
+    void finished(int index)
+    {
+        m_finished.append(index);
+    }
+    // The byte total while a file is copied, at most one writeback window ahead of the data on disk.
+    void copying(KIO::filesize_t bytesDone)
+    {
+        m_bytesDone = bytesDone;
+        if (due()) {
+            flush();
+        }
+    }
+    // The last packet, with the files finished since the previous one and the exact byte total.
+    void finish(KIO::filesize_t bytesDone)
+    {
+        m_inFlight = -1;
+        m_bytesDone = bytesDone;
+        flush();
+    }
+
+private:
+    bool due() const
+    {
+        return !m_timer.isValid() || m_timer.hasExpired(100);
+    }
+    void flush()
+    {
+        m_worker->processedSize(m_bytesDone);
+        if (m_inFlight < 0 && m_finished.isEmpty()) {
+            return;
+        }
+        m_worker->data(KIO::writeBatchCopyPacket(KIO::BatchCopyProgress{m_inFlight, m_finished}));
+        m_finished.clear();
+        m_timer.restart();
+    }
+
+    KIO::WorkerBase *m_worker;
+    KIO::filesize_t m_bytesDone = 0;
+    QElapsedTimer m_timer;
+    QList<qint32> m_finished;
+    qint32 m_inFlight = -1;
+};
+
+// The result of the command, from the errno that stopped the engine. The files already copied stay.
+WorkerResult batchCopyResult(int stopErrno)
+{
+    if (stopErrno == ECANCELED) {
+        return WorkerResult::fail(KIO::ERR_USER_CANCELED, QString());
+    }
+    if (stopErrno != 0) {
+        const int kioError = (stopErrno == ENOSPC || stopErrno == EDQUOT) ? KIO::ERR_DISK_FULL : KIO::ERR_CANNOT_WRITE;
+        return WorkerResult::fail(kioError, QString::fromLocal8Bit(strerror(stopErrno)));
+    }
+    return WorkerResult::pass();
+}
+
+} // namespace
+
+WorkerResult FileProtocol::batchCopy(QDataStream &stream)
+{
+    // See KIO::BatchCopyRequest and KIO::BatchCopyPacket.
+    const std::optional<KIO::BatchCopyRequest> request = KIO::readBatchCopyRequest(stream);
+    if (!request) {
+        return WorkerResult::fail(KIO::ERR_INTERNAL, i18n("Malformed batch copy request"));
+    }
+
+    BatchCopyEngine engine(
+        makePreserveFn(this, ::geteuid()),
+        ::getegid(),
+        [this] {
+            return wasKilled();
+        },
+        bool(request->flags & KIO::BatchCopyFlagReflink));
+    BatchProgressReporter progress(this);
+    engine.setProgressHook([&](KIO::filesize_t bytesDone) {
+        progress.copying(bytesDone);
+    });
+
+    QList<qint32> deferred; // indices deferred to the job
+    // Sent with the first file to a removable device, so a cancelled job flushes too.
+    bool flushAnnounced = false;
+    const auto started = [&](int index) {
+        if (!flushAnnounced && engine.copiedToRemovable()) {
+            setMetaData(QStringLiteral("flush-destination"), QStringLiteral("true"));
+            sendMetaData();
+            flushAnnounced = true;
+        }
+        progress.started(index, engine.bytesCopied());
+    };
+    const auto handled = [&](int index, BatchItemResult result) {
+        if (result == BatchItemResult::Copied) {
+            progress.finished(index);
+        } else {
+            deferred.append(index);
+        }
+    };
+    const int stopErrno = engine.copyFiles(sortedBatchCopyOps(*request), started, handled);
+    progress.finish(engine.bytesCopied());
+
+    // The job copies each deferred file on its own, and gets the conflict or the error then.
+    data(KIO::writeBatchCopyPacket(KIO::BatchCopyAnswer{deferred}));
+    return batchCopyResult(stopErrno);
 }
 
 WorkerResult FileProtocol::copy(const QUrl &_srcUrl, const QUrl &_destUrl, int _mode, JobFlags _flags)
@@ -1213,11 +1586,8 @@ WorkerResult FileProtocol::copy(const QUrl &_srcUrl, const QUrl &_destUrl, int _
     request.permissions = defaultPermissions ? NewFilePermissions::SystemDefault : NewFilePermissions::Explicit;
     request.explicitMode = mode_t(_mode);
     request.preserveOwner = !defaultPermissions;
-    // The literal -1, not the mode_t-width test above: on FreeBSD the sentinel arrives as 65535,
-    // and acl_equiv_mode_np() there does not report a plain access ACL as mode-equivalent, so a
-    // copy asking for the system default would take its mode from the ACL of a source that has no
-    // extended ACL at all.
-    request.preserveAcl = (_mode == -1);
+    // The ACL goes with the source's permissions, and an explicit mode of its own drops it.
+    request.preserveAcl = defaultPermissions || (mode_t(_mode) & 07777) == (buffSrc.st_mode & 07777);
     request.tryReflink = !slowTestMode; // sharing the data is instant, and a slow copy is the point of the test mode
     const WritebackPolicy writeback = writebackPolicyFor(dfd, QFile::decodeName(_destDir.isEmpty() ? QByteArray(".") : _destDir));
     request.writebackWindow = writeback.window;
