@@ -134,13 +134,13 @@ bool KCoreDirListerCache::listDir(KCoreDirLister *lister, const QUrl &dirUrl, bo
         // Resolve symlinks (#213799)
         const QString local = _url.toLocalFile();
         resolved = QFileInfo(local).canonicalFilePath();
-        if (local != resolved) {
-            canonicalUrls[QUrl::fromLocalFile(resolved)].append(_url);
+        if (!resolved.isEmpty() && local != resolved) {
+            auto &aliases = canonicalUrls[QUrl::fromLocalFile(resolved)];
+            if (!aliases.contains(_url)) {
+                aliases.append(_url);
+            }
         }
-        // TODO: remove entry from canonicalUrls again in forgetDirs
-        // Note: this is why we use a QStringList value in there rather than a std::set:
-        // we can just remove one entry and not have to worry about other dirlisters
-        // (the non-unicity of the stringlist gives us the refcounting, basically).
+        // Keep aliases for cached directories as well as active listers.
     }
 
     qCDebug(KIO_CORE_DIRLISTER) << lister << "url=" << _url << "keep=" << _keep << "reload=" << _reload;
@@ -903,6 +903,26 @@ void KCoreDirListerCache::slotFilesRemoved(const QList<QUrl> &fileList)
     QMap<QUrl, KFileItemList> removedItemsByDir;
     QList<QUrl> deletedSubdirs;
 
+    QHash<const DirItem *, QHash<QString, QList<QUrl>>> itemUrlsByNameByDir;
+    auto findItemByName = [&itemUrlsByNameByDir](const DirItem *dirItem, const QString &name) {
+        const QList<KFileItem> &items = dirItem->lstItems;
+        QHash<QString, QList<QUrl>> &itemUrlsByName = itemUrlsByNameByDir[dirItem];
+        if (itemUrlsByName.isEmpty()) {
+            for (const KFileItem &item : items) {
+                itemUrlsByName[item.name()].append(item.url());
+            }
+        }
+
+        QList<QUrl> &itemUrls = itemUrlsByName[name];
+        while (!itemUrls.isEmpty()) {
+            const auto matches = std::ranges::equal_range(items, itemUrls.takeFirst(), {}, &KFileItem::url);
+            if (!matches.empty()) {
+                return matches.begin();
+            }
+        }
+        return items.cend();
+    };
+
     for (const QUrl &url : fileList) {
         const QList<QUrl> dirUrls = directoriesForCanonicalPath(url);
         for (const QUrl &dir : dirUrls) {
@@ -917,15 +937,18 @@ void KCoreDirListerCache::slotFilesRemoved(const QList<QUrl> &fileList)
 
         const QUrl parentDir = cleanUpTrailingSlash(url.adjusted(QUrl::RemoveFilename));
         const QList<QUrl> parentDirUrls = directoriesForCanonicalPath(parentDir);
+        const QString fileName = url.fileName();
         for (const QUrl &dir : parentDirUrls) {
             DirItem *dirItem = dirItemForUrl(dir);
             if (!dirItem) {
                 continue;
             }
 
-            const auto dirItemIt = std::find_if(dirItem->lstItems.cbegin(), dirItem->lstItems.cend(), [&url](const KFileItem &fitem) {
-                return fitem.name() == url.fileName();
-            });
+            QUrl itemUrl(dir);
+            itemUrl.setPath(Utils::concatPaths(dir.path(), fileName));
+            const auto matches = std::ranges::equal_range(std::as_const(dirItem->lstItems), itemUrl, {}, &KFileItem::url);
+            // Not at its own URL, usually because the item has a UDS_URL or is removed already
+            const auto dirItemIt = matches.empty() ? findItemByName(dirItem, fileName) : matches.begin();
             if (dirItemIt != dirItem->lstItems.cend()) {
                 const KFileItem fileitem = *dirItemIt;
                 removedItemsByDir[dir].append(fileitem);
@@ -1167,14 +1190,18 @@ std::set<KCoreDirLister *> KCoreDirListerCache::emitRefreshItem(const KFileItem 
     return listers;
 }
 
+#ifdef BUILD_TESTING
+qsizetype KCoreDirListerCache::registeredAliasCount(const QUrl &canonicalUrl)
+{
+    return s_kDirListerCache.localData().canonicalUrls.value(canonicalUrl).size();
+}
+#endif
+
 QList<QUrl> KCoreDirListerCache::directoriesForCanonicalPath(const QUrl &dir) const
 {
     QList<QUrl> urlList = canonicalUrls.value(dir);
-    // make unique
     if (urlList.size() > 1) {
         std::sort(urlList.begin(), urlList.end());
-        auto end_unique = std::unique(urlList.begin(), urlList.end());
-        urlList.erase(end_unique, urlList.end());
     }
 
     QList<QUrl> dirs({dir});

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kio\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-27 01:00+0000\n"
+"POT-Creation-Date: 2026-11-30 00:56+0000\n"
 "PO-Revision-Date: 2026-09-26 22:00+0400\n"
 "Last-Translator: Kheyyam <xxmn77@gmail.com>\n"
 "Language-Team: Azerbaijani <kde-i18n-doc@kde.org>\n"
@@ -2280,17 +2280,17 @@ msgstr ""
 msgid "Undocumented Error"
 msgstr "Sənədləşməmiş Xəta"
 
-#: core/kfileitem.cpp:1563
+#: core/kfileitem.cpp:1564
 #, kde-format
 msgid "(Symbolic Link to %1)"
 msgstr "(%1 yerinə simvolik keçid)"
 
-#: core/kfileitem.cpp:1565
+#: core/kfileitem.cpp:1566
 #, kde-format
 msgid "(%1, Link to %2)"
 msgstr "(%1, Link %2 -də)"
 
-#: core/kfileitem.cpp:1568
+#: core/kfileitem.cpp:1569
 #, kde-format
 msgid " (Points to %1)"
 msgstr " (%1 girişini göstərir)"
@@ -3929,7 +3929,7 @@ msgstr ""
 "%1 xidmətini icra etmək mümkün deyil, icra dayandırılır.\n"
 "%2."
 
-#: gui/applicationlauncherjob.cpp:302 gui/openurljob.cpp:757
+#: gui/applicationlauncherjob.cpp:302 gui/openurljob.cpp:771
 #, kde-format
 msgid "You are not authorized to select an application to open this file."
 msgstr "Bu faylı açmaq üçün bir tətbiq seçmək səlahiyyətiniz yoxdur."
@@ -4023,7 +4023,7 @@ msgstr ""
 "%1\n"
 "Link növünə sahibdir, ancaq onda URL=... yoxdur."
 
-#: gui/openurljob.cpp:474
+#: gui/openurljob.cpp:484
 #, kde-format
 msgid ""
 "The executable file \"%1\" is located on a remote filesystem. For safety "
@@ -4032,7 +4032,7 @@ msgstr ""
 "\"%1\" icra faylı şəbəkə üzərindəki fayl sistemində yerləşir. Təhlükəsizlik "
 "üçün bu fayl başladılmayacaq."
 
-#: gui/openurljob.cpp:514
+#: gui/openurljob.cpp:528
 #, kde-format
 msgid ""
 "For security reasons, launching executables is not allowed in this context."
@@ -4040,7 +4040,7 @@ msgstr ""
 "Təhlükəsizlik səbəbi ilə icra faylının bu konteksdə başladılmasına icazə "
 "verilmədi."
 
-#: gui/openurljob.cpp:544
+#: gui/openurljob.cpp:558
 #, kde-format
 msgid ""
 "The program \"%1\" needs to have executable permission before it can be "
@@ -4048,7 +4048,7 @@ msgid ""
 msgstr ""
 "\"%1\" proqramı işə başlamazdan əvvəl icraedici icazəyə sahib olmalıdır."
 
-#: gui/openurljob.cpp:555
+#: gui/openurljob.cpp:569
 #, kde-format
 msgid ""
 "Unable to make file \"%1\" executable.\n"
@@ -4057,12 +4057,12 @@ msgstr ""
 "\"%1\" icra faylı yaratmaq olmur.\n"
 "%2."
 
-#: gui/openurljob.cpp:641
+#: gui/openurljob.cpp:655
 #, kde-format
 msgid "The desktop entry file %1 has no Type=... entry."
 msgstr "Masaüstünün %1 qeyd faylında Type=... girişi yoxdur."
 
-#: gui/openurljob.cpp:743
+#: gui/openurljob.cpp:757
 #, kde-format
 msgid ""
 "This file is incomplete and should not be opened.\n"
@@ -4073,12 +4073,12 @@ msgstr ""
 "Gözləyən tapşırıqları və ya yükləmələri görmək üçün açıq tətbiqlərinizi və "
 "bildiriş sahəsini yoxlayın."
 
-#: gui/openurljob.cpp:769
+#: gui/openurljob.cpp:783
 #, kde-format
 msgid "Failed to open the file."
 msgstr "Fayl açılmır."
 
-#: gui/openurljob.cpp:803
+#: gui/openurljob.cpp:817
 #, kde-format
 msgid "The program \"%1\" could not be launched."
 msgstr "\"%1\" proqramı başladılmadı."
@@ -4706,7 +4706,7 @@ msgstr "Səbətdəkiləri boşaldın"
 msgid "Restore a trashed file to its original location"
 msgstr "Səbət atılan faylları onların orijinal yerinə qaytarın"
 
-#: kioworkers/trash/trashimpl.cpp:1320
+#: kioworkers/trash/trashimpl.cpp:1327
 #, kde-format
 msgid "The trash is full. Empty it or remove items manually."
 msgstr "Səbət dolub. Onu boşaldın və ya içərisindəkiləri əl ilə silin."

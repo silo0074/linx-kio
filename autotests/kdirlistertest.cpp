@@ -9,6 +9,7 @@
 #include "kdirlistertest.h"
 
 #include "jobuidelegatefactory.h"
+#include "kcoredirlister_p.h"
 #include "kiotesthelper.h"
 #include "worker_p.h"
 #include "workerbase.h"
@@ -1876,6 +1877,25 @@ void KDirListerTest::testCacheExpiry()
     QTRY_VERIFY_WITH_TIMEOUT(!KDirWatch::self()->contains(cachedDirPath), 5000);
 }
 
+void KDirListerTest::testRepeatedSymlinkListing()
+{
+    QTemporaryDir fixture(homeTmpDir());
+    QVERIFY(fixture.isValid());
+    const QString targetPath = fixture.filePath(u"target"_s);
+    const QString linkPath = fixture.filePath(u"link"_s);
+    QVERIFY(QDir().mkdir(targetPath));
+    QVERIFY(KIOPrivate::createSymlink(targetPath, linkPath));
+
+    const QUrl canonicalUrl = QUrl::fromLocalFile(QFileInfo(targetPath).canonicalFilePath());
+    const QUrl linkUrl = QUrl::fromLocalFile(linkPath);
+    for (int visit = 0; visit < 2; ++visit) {
+        MyDirLister lister;
+        QVERIFY(lister.openUrl(linkUrl));
+        QTRY_COMPARE(lister.spyCompleted.size(), 1);
+        QCOMPARE(KCoreDirListerCache::registeredAliasCount(canonicalUrl), 1);
+    }
+}
+
 void KDirListerTest::testUnreadableParentDirectory()
 {
 #ifdef WITH_QTDBUS
@@ -2279,6 +2299,76 @@ void KDirListerTest::testUpdateSearchResultOnDeleteAndRename()
     QCOMPARE(dirLister.items().count(), 1);
     QVERIFY(!listsUrl(urlB));
     QVERIFY(listsUrl(urlBRenamed));
+}
+
+void KDirListerTest::testRemoveItemsListedUnderOtherUrls()
+{
+    // Items whose url is not the folder's url and their name (UDS_URL of the same scheme) are
+    // not found by url when they are reported as removed, only by their name.
+    const QList<QUrl> hits = {
+        QUrl(u"kio-test-otherurls://elsewhere/one/a.txt"_s),
+        QUrl(u"kio-test-otherurls://elsewhere/one/b.txt"_s),
+        QUrl(u"kio-test-otherurls://elsewhere/one/c.txt"_s),
+        QUrl(u"kio-test-otherurls://elsewhere/one/same.txt"_s),
+        QUrl(u"kio-test-otherurls://elsewhere/two/same.txt"_s),
+        QUrl(u"kio-test-otherurls://elsewhere/three/same.txt"_s),
+    };
+    auto factory = std::make_shared<SearchWorkerFactory>(QByteArrayLiteral("kio-test-otherurls"), hits);
+    KIO::Worker::setTestWorkerFactory(factory);
+
+    const QUrl folderUrl(u"kio-test-otherurls://host/folder"_s);
+    MyDirLister dirLister;
+    dirLister.openUrl(folderUrl);
+    QVERIFY(dirLister.spyCompleted.wait(1000));
+    QCOMPARE(dirLister.items().count(), 6);
+
+    auto sortedUrls = [](const KFileItemList &items) {
+        QList<QUrl> urls = items.urlList();
+        std::ranges::sort(urls);
+        return urls;
+    };
+
+    // Two names, one of them reported twice, one name that is not listed, and a name that three
+    // items share reported twice: the first two of those are removed, in the order of their urls.
+    dirLister.clearSpies();
+    org::kde::KDirNotify::emitFilesRemoved(QList<QUrl>{
+        QUrl(u"kio-test-otherurls://host/folder/a.txt"_s),
+        QUrl(u"kio-test-otherurls://host/folder/c.txt"_s),
+        QUrl(u"kio-test-otherurls://host/folder/a.txt"_s),
+        QUrl(u"kio-test-otherurls://host/folder/missing.txt"_s),
+        QUrl(u"kio-test-otherurls://host/folder/same.txt"_s),
+        QUrl(u"kio-test-otherurls://host/folder/same.txt"_s),
+    });
+    QVERIFY(dirLister.spyItemsDeleted.wait(1000));
+    QCOMPARE(dirLister.spyItemsDeleted.count(), 1);
+    QCOMPARE(sortedUrls(dirLister.spyItemsDeleted.at(0).at(0).value<KFileItemList>()),
+             QList<QUrl>({QUrl(u"kio-test-otherurls://elsewhere/one/a.txt"_s),
+                          QUrl(u"kio-test-otherurls://elsewhere/one/c.txt"_s),
+                          QUrl(u"kio-test-otherurls://elsewhere/one/same.txt"_s),
+                          QUrl(u"kio-test-otherurls://elsewhere/three/same.txt"_s)}));
+    QCOMPARE(sortedUrls(dirLister.items()),
+             QList<QUrl>({QUrl(u"kio-test-otherurls://elsewhere/one/b.txt"_s), QUrl(u"kio-test-otherurls://elsewhere/two/same.txt"_s)}));
+}
+
+void KDirListerTest::testRemoveItemSharingNameWithItemFromElsewhere()
+{
+    // A folder can list items from another folder, duplicating some item names,
+    // removing one item must not remove the other one.
+    const QUrl ownUrl(u"kio-test-samename://host/folder/same.txt"_s);
+    const QUrl otherUrl(u"kio-test-samename://host/aaa/same.txt"_s);
+    auto factory = std::make_shared<SearchWorkerFactory>(QByteArrayLiteral("kio-test-samename"), QList<QUrl>{ownUrl, otherUrl});
+    KIO::Worker::setTestWorkerFactory(factory);
+
+    MyDirLister dirLister;
+    dirLister.openUrl(QUrl(u"kio-test-samename://host/folder"_s));
+    QVERIFY(dirLister.spyCompleted.wait(1000));
+    QCOMPARE(dirLister.items().count(), 2);
+
+    org::kde::KDirNotify::emitFilesRemoved(QList<QUrl>{ownUrl});
+    QVERIFY(dirLister.spyItemsDeleted.wait(1000));
+    const KFileItemList deletedItems = dirLister.spyItemsDeleted.at(0).at(0).value<KFileItemList>();
+    QCOMPARE(deletedItems.urlList(), QList<QUrl>{ownUrl});
+    QCOMPARE(dirLister.items().urlList(), QList<QUrl>{otherUrl});
 }
 
 #include "moc_kdirlistertest.cpp"
