@@ -25,11 +25,15 @@
 #include <KSharedConfig>
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDebug>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QLockFile>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -41,6 +45,32 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+static QString normalizeMountKey(QString mp)
+{
+    while (mp.size() > 1 && mp.endsWith(QLatin1Char('/'))) {
+        mp.chop(1);
+    }
+    return mp;
+}
+
+static QByteArray computeMountTableSignature(const KMountPoint::List &mounts)
+{
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    QStringList entries;
+    entries.reserve(mounts.size());
+    for (const auto &mp : mounts) {
+        if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
+            continue;
+        }
+        entries.append(mp->mountPoint() + QLatin1Char('\0') + mp->mountType() + QLatin1Char('\0') + QString::number(mp->deviceId()));
+    }
+    entries.sort();
+    for (const QString &e : std::as_const(entries)) {
+        hash.addData(e.toUtf8());
+    }
+    return hash.result();
+}
 
 TrashImpl::TrashImpl()
     : QObject()
@@ -385,7 +415,7 @@ bool TrashImpl::deleteInfo(quint64 trashId, const QString &fileId)
 #endif
 
     if (QFile::remove(infoPath(trashId, fileId))) {
-        fileRemoved();
+        fileRemoved(trashId);
         return true;
     }
 
@@ -394,6 +424,12 @@ bool TrashImpl::deleteInfo(quint64 trashId, const QString &fileId)
 
 bool TrashImpl::moveToTrash(const QString &origPath, quint64 trashId, const QString &fileId)
 {
+    const bool wasEmpty = m_trashEmptyCache.value(trashId, true);
+    if (wasEmpty) {
+        m_trashEmptyCache.insert(trashId, false);
+        syncEmptyCacheToDisk();
+    }
+
     // qCDebug(KIO_TRASH) << "Trashing" << origPath << trashId << fileId;
     if (!adaptTrashSize(origPath, trashId)) {
         return false;
@@ -420,7 +456,7 @@ bool TrashImpl::moveToTrash(const QString &origPath, quint64 trashId, const QStr
         trashSize.add(fileId, pathSize);
     }
 
-    fileAdded();
+    fileAdded(trashId);
     return true;
 }
 
@@ -476,6 +512,12 @@ void TrashImpl::jobFinished(KJob *job)
 
 bool TrashImpl::copyToTrash(const QString &origPath, quint64 trashId, const QString &fileId)
 {
+    const bool wasEmpty = m_trashEmptyCache.value(trashId, true);
+    if (wasEmpty) {
+        m_trashEmptyCache.insert(trashId, false);
+        syncEmptyCacheToDisk();
+    }
+
     // qCDebug(KIO_TRASH);
     if (!adaptTrashSize(origPath, trashId)) {
         return false;
@@ -495,7 +537,7 @@ bool TrashImpl::copyToTrash(const QString &origPath, quint64 trashId, const QStr
         trashSize.add(fileId, pathSize);
     }
 
-    fileAdded();
+    fileAdded(trashId);
     return true;
 }
 
@@ -603,7 +645,7 @@ bool TrashImpl::del(quint64 trashId, const QString &fileId)
     }
 
     QFile::remove(info);
-    fileRemoved();
+    fileRemoved(trashId);
     return true;
 }
 
@@ -701,11 +743,13 @@ TrashImpl::TrashedFileInfoList TrashImpl::list()
     scanTrashDirectories();
 
     TrashedFileInfoList lst;
+    QSet<quint64> nonEmptyTrashIds;
     // For each known trash directory...
     for (auto it = m_trashDirectories.cbegin(); it != m_trashDirectories.cend(); ++it) {
         const quint64 trashId = it.key();
         QString infoPath = it.value();
         infoPath += QLatin1String("/info");
+
         // Code taken from kio_file
         const QStringList entryNames = listDir(infoPath);
         // char path_buffer[PATH_MAX];
@@ -727,9 +771,25 @@ TrashImpl::TrashedFileInfoList TrashImpl::list()
             TrashedFileInfo info;
             if (infoForFile(trashId, fileName.chopped(tailLength), info)) {
                 lst << info;
+                nonEmptyTrashIds.insert(trashId);
             }
         }
     }
+
+    if (!nonEmptyTrashIds.isEmpty()) {
+        bool cacheChanged = false;
+        for (quint64 trashId : std::as_const(nonEmptyTrashIds)) {
+            if (m_trashEmptyCache.value(trashId, true)) {
+                m_trashEmptyCache.insert(trashId, false);
+                cacheChanged = true;
+            }
+        }
+        if (cacheChanged) {
+            syncEmptyCacheToDisk();
+        }
+        setGlobalTrashEmpty(false);
+    }
+
     return lst;
 }
 
@@ -824,58 +884,146 @@ void TrashImpl::error(int e, const QString &s)
     m_lastErrorMessage = s;
 }
 
+static bool isTrashInfoDirEmpty(const QString &trashDir)
+{
+    const QString infoPath = trashDir + QLatin1String("/info");
+    DIR *dp = ::opendir(QFile::encodeName(infoPath).constData());
+    if (!dp) {
+        return true; // Missing/unreadable info dir contributes no items
+    }
+
+    struct dirent *ep = nullptr;
+    ep = ::readdir(dp); // "."
+    if (!ep) {
+        ::closedir(dp);
+        return true;
+    }
+    ep = ::readdir(dp); // ".."
+    if (!ep) {
+        ::closedir(dp);
+        return true;
+    }
+    ep = ::readdir(dp); // first real entry
+    ::closedir(dp);
+
+    return ep == nullptr;
+}
+
+bool TrashImpl::isEmptyForTrash(quint64 trashId) const
+{
+    if (const auto it = m_trashEmptyCache.constFind(trashId); it != m_trashEmptyCache.cend()) {
+        return *it;
+    }
+
+    const QString trashDir = m_trashDirectories.value(trashId);
+    if (trashDir.isEmpty()) {
+        return true;
+    }
+
+    const bool empty = isTrashInfoDirEmpty(trashDir);
+    m_trashEmptyCache.insert(trashId, empty);
+    return empty;
+}
+
 bool TrashImpl::isEmpty() const
 {
-    // For each known trash directory...
     if (!m_trashDirectoriesScanned) {
         scanTrashDirectories();
     }
 
-    for (auto it = m_trashDirectories.cbegin(); it != m_trashDirectories.cend(); ++it) {
-        const QString infoPath = it.value() + QLatin1String("/info");
-
-        DIR *dp = ::opendir(QFile::encodeName(infoPath).constData());
-        if (dp) {
-            struct dirent *ep;
-            ep = readdir(dp);
-            ep = readdir(dp); // ignore '.' and '..' dirent
-            ep = readdir(dp); // look for third file
-            closedir(dp);
-            if (ep != nullptr) {
-                // qCDebug(KIO_TRASH) << ep->d_name << "in" << infoPath << "-> not empty";
-                return false; // not empty
-            }
+    // Fast path: if any cached trash is already known non-empty, Trash is not empty.
+    for (auto it = m_trashEmptyCache.cbegin(); it != m_trashEmptyCache.cend(); ++it) {
+        if (!it.value()) {
+            return false;
         }
     }
+
+    // Otherwise check registered trash IDs, populating m_trashEmptyCache lazily.
+    for (auto it = m_trashDirectories.cbegin(); it != m_trashDirectories.cend(); ++it) {
+        const quint64 trashId = it.key();
+        if (!isEmptyForTrash(trashId)) {
+            return false;
+        }
+    }
+
     return true;
 }
 
-void TrashImpl::fileAdded()
+void TrashImpl::setGlobalTrashEmpty(bool empty) const
 {
     m_config.reparseConfiguration();
     KConfigGroup group = m_config.group(QStringLiteral("Status"));
-    if (group.readEntry("Empty", true) == true) {
-        group.writeEntry("Empty", false);
-        m_config.sync();
+    if (group.readEntry("Empty", true) != empty) {
+        group.writeEntry("Empty", empty);
+        m_config.syncNow();
+
+#ifdef WITH_QTDBUS
+        org::kde::KDirNotify::emitFilesChanged({QUrl::fromEncoded("trash:/")});
+#endif
     }
-    // The apps showing the trash (e.g. kdesktop) will be notified
-    // of this change when KDirNotify::FilesAdded("trash:/") is emitted,
-    // which will be done by the job soon after this.
 }
 
-void TrashImpl::fileRemoved()
+void TrashImpl::fileAdded(quint64 trashId)
 {
+    m_config.reparseConfiguration();
+    KConfigGroup group = m_config.group(QStringLiteral("Status"));
+    const bool globalEmpty = group.readEntry("Empty", true);
+
+    if (globalEmpty) {
+        group.writeEntry("Empty", false);
+        m_config.syncNow();
+
+        // Mark Trash folders as empty based on global flag.
+        // Also be done in loadMountCache(). Must be done here also
+        // for when scanTrashDirectories() doesn't run.
+        bool cacheChanged = false;
+        for (auto it = m_trashEmptyCache.begin(); it != m_trashEmptyCache.end(); ++it) {
+            if (it.key() == trashId) {
+                continue;
+            }
+            if (!it.value()) {
+                it.value() = true;
+                cacheChanged = true;
+            }
+        }
+
+        // Ensure the trash that just received a file is recorded as non-empty.
+        if (m_trashEmptyCache.value(trashId, true)) {
+            m_trashEmptyCache.insert(trashId, false);
+            cacheChanged = true;
+        }
+
+        if (cacheChanged) {
+            syncEmptyCacheToDisk();
+        }
+    }
+}
+
+void TrashImpl::fileRemoved(std::optional<quint64> changedTrashId)
+{
+    bool emptyStateChanged = false;
+    if (changedTrashId) {
+        // Re-check only the affected drive's info/ dir.
+        const bool oldEmpty = m_trashEmptyCache.value(*changedTrashId, true);
+        m_trashEmptyCache.remove(*changedTrashId);
+        const bool newEmpty = isEmptyForTrash(*changedTrashId);
+        emptyStateChanged = (oldEmpty != newEmpty);
+    } else {
+        for (auto it = m_trashDirectories.cbegin(); it != m_trashDirectories.cend(); ++it) {
+            m_trashEmptyCache.insert(it.key(), true);
+        }
+        emptyStateChanged = true;
+    }
+
+    if (emptyStateChanged) {
+        syncEmptyCacheToDisk();
+    }
+
     if (isEmpty()) {
         deleteEmptyTrashInfrastructure();
 
         // the file may have have changed by another trash:/ worker instance
-        m_config.reparseConfiguration();
-        KConfigGroup group = m_config.group(QStringLiteral("Status"));
-        group.writeEntry("Empty", true);
-        m_config.sync();
-#ifdef WITH_QTDBUS
-        org::kde::KDirNotify::emitFilesChanged({QUrl::fromEncoded("trash:/")});
-#endif
+        setGlobalTrashEmpty(true);
     }
     // The apps showing the trash (e.g. kdesktop) will be notified
     // of this change when KDirNotify::FilesRemoved(...) is emitted,
@@ -1026,12 +1174,77 @@ KIO::UDSEntry TrashImpl::trashUDSEntry(KIO::StatDetails details)
 void TrashImpl::scanTrashDirectories() const
 {
     const KMountPoint::List lst = KMountPoint::currentMountPoints();
+    const QByteArray sig = computeMountTableSignature(lst);
+
+    if (m_trashDirectoriesScanned && sig == m_mountTableSignature) {
+        return;
+    }
+
+    if (!m_trashDirectoriesScanned) {
+        QByteArray cachedSig;
+        qint64 cachedEpoch = 0;
+        QHash<QString, PersistedMountEntry> cachedMounts;
+
+        if (loadMountCache(cachedSig, cachedEpoch, cachedMounts) && cachedSig == sig) {
+            QHash<QString, KMountPoint::Ptr> currentByMount;
+            for (const auto &mp : lst) {
+                if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
+                    continue;
+                }
+                currentByMount.insert(normalizeMountKey(mp->mountPoint()), mp);
+            }
+
+            for (auto it = cachedMounts.cbegin(); it != cachedMounts.cend(); ++it) {
+                const QString &mountKey = it.key();
+                const PersistedMountEntry &entry = it.value();
+                if (mountKey == QLatin1String("home")) {
+                    m_trashDirectories.insert(0, entry.trashDir);
+                    if (entry.hasEmptyState) {
+                        m_trashEmptyCache.insert(0, entry.isEmpty);
+                    }
+                    continue;
+                }
+
+                const auto mpIt = currentByMount.constFind(mountKey);
+                if (mpIt == currentByMount.cend()) {
+                    continue;
+                }
+                const quint64 liveId = mpIt.value()->mountId() != 0 ? mpIt.value()->mountId() : mpIt.value()->deviceId();
+                if (liveId == 0) {
+                    continue;
+                }
+                insertTrashDir(liveId, entry.trashDir, mountKey);
+                m_scannedMountPoints.insert(mpIt.value()->mountPoint());
+                if (entry.hasEmptyState) {
+                    m_trashEmptyCache.insert(liveId, entry.isEmpty);
+                }
+            }
+
+            m_mountTableSignature = sig;
+            m_trashDirectoriesScanned = true;
+            return;
+        }
+    }
+
+    QSet<QString> activeMounts;
+    activeMounts.reserve(lst.size());
+
     for (const KMountPoint::Ptr &mp : lst) {
         if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
             continue;
         }
+
         const QString topDir = mp->mountPoint();
+        activeMounts.insert(topDir);
+
+        // Only stat/probe mounts we haven't scanned yet (or after cache invalidation)
+        if (m_trashDirectoriesScanned && m_scannedMountPoints.contains(topDir)) {
+            continue;
+        }
+
         const QString trashDir = trashForMountPoint(topDir, false);
+        m_scannedMountPoints.insert(topDir);
+
         if (!trashDir.isEmpty()) {
             // OK, trashDir is a valid trash directory. Ensure it's registered.
             auto id = idForTrashDirectory(trashDir);
@@ -1054,10 +1267,43 @@ void TrashImpl::scanTrashDirectories() const
                 }
 
                 insertTrashDir(trashId, trashDir, topDir);
+                if (!isEmptyForTrash(trashId)) {
+                    m_trashEmptyCache.insert(trashId, false);
+                    setGlobalTrashEmpty(false);
+                }
             }
         }
     }
+
+    // Prune entries for unmounted filesystems and allow re-probing if remounted
+    bool removedMount = false;
+    for (auto it = m_topDirectories.begin(); it != m_topDirectories.end();) {
+        QString mountPoint = it.value();
+        // topDirectories has trailing '/'
+        while (mountPoint.size() > 1 && mountPoint.endsWith(QLatin1Char('/'))) {
+            mountPoint.chop(1);
+        }
+
+        if (!activeMounts.contains(mountPoint)) {
+            const quint64 removedId = it.key();
+            m_scannedMountPoints.remove(mountPoint);
+            m_scannedMountPoints.remove(it.value()); // in case trailing slash was stored
+            m_trashDirectories.remove(removedId);
+            m_trashEmptyCache.remove(removedId);
+            it = m_topDirectories.erase(it);
+            removedMount = true;
+        } else {
+            ++it;
+        }
+    }
+
+    m_mountTableSignature = sig;
     m_trashDirectoriesScanned = true;
+    saveMountCache(sig, QDateTime::currentSecsSinceEpoch());
+
+    if (removedMount && isEmpty()) {
+        setGlobalTrashEmpty(true);
+    }
 }
 
 TrashImpl::TrashDirMap TrashImpl::trashDirectories() const
@@ -1079,6 +1325,10 @@ TrashImpl::TrashDirMap TrashImpl::topDirectories() const
 void TrashImpl::invalidateTrashDirectoriesCache() const
 {
     m_trashDirectoriesScanned = false;
+    m_mountTableSignature.clear();
+    m_scannedMountPoints.clear();
+    m_trashEmptyCache.clear();
+    QFile::remove(mountCacheFilePath());
 }
 
 QString TrashImpl::trashDirectoryForMountPoint(const QString &mountPoint) const
@@ -1359,6 +1609,133 @@ bool TrashImpl::adaptTrashSize(const QString &origPath, quint64 trashId)
     }
 
     return true;
+}
+
+QString TrashImpl::mountCacheFilePath()
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QLatin1String("/kio_trash");
+    QDir().mkpath(dir);
+    return dir + QLatin1String("/mounts.json");
+}
+
+bool TrashImpl::loadMountCache(QByteArray &outSignature, qint64 &outLastScannedEpoch, QHash<QString, PersistedMountEntry> &outByMount) const
+{
+    const QString path = mountCacheFilePath();
+
+    qDebug(KIO_TRASH) << Q_FUNC_INFO << "Loading mount cache:" << path;
+
+    QLockFile lock(path + QLatin1String(".lock"));
+    lock.setStaleLockTime(30000);
+    if (!lock.tryLock(200)) {
+        return false;
+    }
+
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+
+    QJsonParseError err{};
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject()) {
+        return false;
+    }
+
+    const QJsonObject root = doc.object();
+    outSignature = QByteArray::fromHex(root.value(QStringLiteral("signature")).toString().toLatin1());
+    outLastScannedEpoch = static_cast<qint64>(root.value(QStringLiteral("lastScannedEpoch")).toDouble(0));
+
+    // Reconcile against the cross-process global trash state before reading entries.
+    m_config.reparseConfiguration();
+    const bool globalTrashEmpty = m_config.group(QStringLiteral("Status")).readEntry("Empty", true);
+
+    const QJsonObject mountsObj = root.value(QStringLiteral("mounts")).toObject();
+    outByMount.clear();
+    for (auto it = mountsObj.begin(); it != mountsObj.end(); ++it) {
+        const QJsonObject entryObj = it.value().toObject();
+        PersistedMountEntry entry;
+        entry.trashId = entryObj.value(QStringLiteral("trashId")).toString().toULongLong();
+        entry.trashDir = entryObj.value(QStringLiteral("trashDir")).toString();
+        if (entryObj.contains(QStringLiteral("isEmpty"))) {
+            entry.isEmpty = entryObj.value(QStringLiteral("isEmpty")).toBool(true);
+            entry.hasEmptyState = true;
+        }
+        if (globalTrashEmpty) {
+            entry.isEmpty = true;
+            entry.hasEmptyState = true;
+        }
+        outByMount.insert(normalizeMountKey(it.key()), entry);
+    }
+
+    // Mark Trash folders as empty based on global flag.
+    if (globalTrashEmpty) {
+        syncEmptyCacheToDisk();
+    }
+
+    return !outSignature.isEmpty();
+}
+
+void TrashImpl::saveMountCache(const QByteArray &signature, qint64 lastScannedEpoch) const
+{
+    const QString path = mountCacheFilePath();
+
+    if (m_mountTableSignature.isEmpty()) {
+        return;
+    }
+
+    QLockFile lock(path + QLatin1String(".lock"));
+    lock.setStaleLockTime(30000);
+    if (!lock.tryLock(500)) {
+        return;
+    }
+
+    QJsonObject mountsObj;
+    for (auto it = m_topDirectories.cbegin(); it != m_topDirectories.cend(); ++it) {
+        const quint64 trashId = it.key();
+        const QString mountKey = normalizeMountKey(it.value());
+        const QString trashDir = m_trashDirectories.value(trashId);
+        if (trashDir.isEmpty()) {
+            continue;
+        }
+
+        QJsonObject entryObj;
+        entryObj.insert(QStringLiteral("trashId"), QString::number(trashId));
+        entryObj.insert(QStringLiteral("trashDir"), trashDir);
+        entryObj.insert(QStringLiteral("isEmpty"), true);
+        if (const auto emptyIt = m_trashEmptyCache.constFind(trashId); emptyIt != m_trashEmptyCache.cend()) {
+            entryObj.insert(QStringLiteral("isEmpty"), *emptyIt);
+        }
+        mountsObj.insert(mountKey, entryObj);
+    }
+
+    // Preserve home trash (id 0) if present in m_trashDirectories
+    if (m_trashDirectories.contains(0)) {
+        QJsonObject homeObj;
+        homeObj.insert(QStringLiteral("trashId"), QStringLiteral("0"));
+        homeObj.insert(QStringLiteral("trashDir"), m_trashDirectories.value(0));
+        homeObj.insert(QStringLiteral("isEmpty"), true);
+        if (const auto emptyIt = m_trashEmptyCache.constFind(0); emptyIt != m_trashEmptyCache.cend()) {
+            homeObj.insert(QStringLiteral("isEmpty"), *emptyIt);
+        }
+        mountsObj.insert(QStringLiteral("home"), homeObj);
+    }
+
+    QJsonObject root;
+    root.insert(QStringLiteral("version"), 1);
+    root.insert(QStringLiteral("signature"), QString::fromLatin1(signature.toHex()));
+    root.insert(QStringLiteral("lastScannedEpoch"), static_cast<double>(lastScannedEpoch));
+    root.insert(QStringLiteral("mounts"), mountsObj);
+
+    QSaveFile out(path);
+    if (out.open(QIODevice::WriteOnly)) {
+        out.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+        out.commit();
+    }
+}
+
+void TrashImpl::syncEmptyCacheToDisk() const
+{
+    saveMountCache(m_mountTableSignature, QDateTime::currentSecsSinceEpoch());
 }
 
 #include "moc_trashimpl.cpp"

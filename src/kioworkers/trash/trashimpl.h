@@ -15,6 +15,7 @@
 #include <KConfig>
 
 #include <QDateTime>
+#include <QJsonObject>
 #include <QMap>
 
 /*!
@@ -64,6 +65,10 @@ public:
 
     /// Return true if the trash is empty
     bool isEmpty() const;
+
+    /// Returns true if the trash directory for @p trashId has no entries,
+    /// using and populating @c m_trashEmptyCache lazily.
+    bool isEmptyForTrash(quint64 trashId) const;
 
     struct TrashedFileInfo {
         quint64 trashId; // for the url
@@ -139,8 +144,9 @@ private:
     /// Helper method. Tries to call ::rename(src,dest) and does error handling.
     bool directRename(const QString &src, const QString &dest);
 
-    void fileAdded();
-    void fileRemoved();
+    void setGlobalTrashEmpty(bool empty) const;
+    void fileAdded(quint64 trashId);
+    void fileRemoved(std::optional<quint64> changedTrashId = std::nullopt);
 
     bool adaptTrashSize(const QString &origPath, quint64 trashId);
 
@@ -200,6 +206,35 @@ private:
         InitOK,
         InitError
     } m_initStatus;
+
+    /// Persisted metadata for a single trash mount entry loaded from mounts.json.
+    struct PersistedMountEntry {
+        quint64 trashId = 0; ///< Mount/device identifier (0 for home trash).
+        QString trashDir; ///< Path to the trash directory (e.g. ~/.local/share/Trash or <mount>/.Trash-<uid>).
+        bool isEmpty = true; ///< Cached emptiness state for this trash directory.
+        bool hasEmptyState = false; ///< True if @c isEmpty was present in the persisted cache.
+    };
+
+    /// Returns the path to the persistent mount cache file (mounts.json) under the user cache directory.
+    static QString mountCacheFilePath();
+
+    /// Loads the persisted mount cache from disk under a lock file.
+    /// Populates @p outSignature, @p outLastScannedEpoch, and @p outByMount (keyed by normalized mount point).
+    /// Returns true if a valid JSON object with a non-empty signature was read.
+    bool loadMountCache(QByteArray &outSignature, qint64 &outLastScannedEpoch, QHash<QString, PersistedMountEntry> &outByMount) const;
+
+    /// Atomically writes the current mount table signature, scan timestamp, and known trash/empty entries to disk.
+    void saveMountCache(const QByteArray &signature, qint64 lastScannedEpoch) const;
+
+    /// Persists the current in-memory emptiness cache to disk using the last recorded mount-table signature.
+    void syncEmptyCacheToDisk() const;
+
+    /// Hash of active non-pseudo mount points used to detect mount changes.
+    mutable QByteArray m_mountTableSignature;
+    /// Mount points already probed during the current worker's scan cycle.
+    mutable QSet<QString> m_scannedMountPoints;
+    /// Per-trashId emptiness cache to avoid re-reading sleeping drives.
+    mutable QHash<quint64, bool> m_trashEmptyCache;
 
     // A "trash directory" is a physical directory on disk,
     // e.g. $HOME/.local/share/Trash or /mnt/foo/.Trash-$uid
