@@ -30,6 +30,7 @@
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 
 #include <QAuthenticator>
 #include <QCoreApplication>
@@ -215,6 +216,18 @@ void FtpInternal::ftpCloseControlConnection()
     m_bBusy = false;
 }
 
+// Waits until socket holds a whole line, the peer closes the connection, or no data arrives for
+// DEFAULT_READ_TIMEOUT seconds. Returns false only in the last case.
+static bool waitForLine(QTcpSocket *socket)
+{
+    while (!socket->canReadLine()) {
+        if (!socket->waitForReadyRead(DEFAULT_READ_TIMEOUT * 1000)) {
+            return socket->error() != QAbstractSocket::SocketTimeoutError || socket->state() != QAbstractSocket::ConnectedState;
+        }
+    }
+    return true;
+}
+
 /*!
  * Returns the last response from the server (iOffset >= 0)  -or-  reads a new response
  * (iOffset < 0). The result is returned (with iOffset chars skipped for iOffset > 0).
@@ -238,7 +251,7 @@ const char *FtpInternal::ftpResponse(int iOffset)
         // "nnn-text" we loop here until a final "nnn text" line is
         // reached. Only data from the final line will be stored.
         do {
-            while (!m_control->canReadLine() && m_control->waitForReadyRead((DEFAULT_READ_TIMEOUT * 1000))) { }
+            waitForLine(m_control);
             m_lastControlLine = m_control->readLine();
             m_lastMultilineResponse.append(QString::fromUtf8(m_lastControlLine).trimmed());
             pTxt = m_lastControlLine.data();
@@ -1286,8 +1299,10 @@ void FtpInternal::ftpCreateUDSEntry(const QString &filename, const FtpEntry &ftp
     entry.reserveNumbers(5);
     entry.fastInsert(KIO::UDSEntry::UDS_NAME, filename);
     entry.fastInsert(KIO::UDSEntry::UDS_SIZE, ftpEnt.size);
-    entry.fastInsert(KIO::UDSEntry::UDS_MODIFICATION_TIME, ftpEnt.date.toSecsSinceEpoch());
-    entry.fastInsert(KIO::UDSEntry::UDS_MODIFICATION_TIME_NS_OFFSET, ftpEnt.date.time().msec() * 1000000);
+    if (ftpEnt.date.isValid()) {
+        entry.fastInsert(KIO::UDSEntry::UDS_MODIFICATION_TIME, ftpEnt.date.toSecsSinceEpoch());
+        entry.fastInsert(KIO::UDSEntry::UDS_MODIFICATION_TIME_NS_OFFSET, ftpEnt.date.time().msec() * 1000000);
+    }
     entry.fastInsert(KIO::UDSEntry::UDS_ACCESS, ftpEnt.access);
     entry.fastInsert(KIO::UDSEntry::UDS_USER, ftpEnt.owner);
     if (!ftpEnt.group.isEmpty()) {
@@ -1432,6 +1447,7 @@ Result FtpInternal::stat(const QUrl &url)
         return Result::fail(ERR_CANNOT_ENTER_DIRECTORY, parentDir);
     }
 
+    m_listingIsMlsd = false;
     result = ftpOpenCommand("LIST", listarg, 'I', ERR_DOES_NOT_EXIST);
     if (!result.success()) {
         qCritical() << "COULD NOT LIST";
@@ -1445,7 +1461,8 @@ Result FtpInternal::stat(const QUrl &url)
     QUrl linkURL;
     FtpEntry ftpEnt;
     QList<FtpEntry> ftpValidateEntList;
-    while (ftpReadDir(ftpEnt)) {
+    ReadDirResult readResult;
+    while ((readResult = ftpReadDir(ftpEnt)) == ReadDirResult::Entry) {
         if (!ftpEnt.name.isEmpty() && ftpEnt.name.at(0).isSpace()) {
             ftpValidateEntList.append(ftpEnt);
             continue;
@@ -1457,6 +1474,13 @@ Result FtpInternal::stat(const QUrl &url)
             bFound = maybeEmitStatEntry(ftpEnt, filename, isDir);
         }
         qCDebug(KIO_FTP) << ftpEnt.name;
+    }
+    if (readResult == ReadDirResult::TimedOut) {
+        // The server stopped answering, so both connections are dropped without QUIT and the next
+        // command logs in again.
+        ftpCloseDataConnection();
+        ftpCloseControlConnection();
+        return Result::fail(ERR_SERVER_TIMEOUT, m_host);
     }
 
     for (int i = 0, count = ftpValidateEntList.count(); i < count; ++i) {
@@ -1549,7 +1573,8 @@ Result FtpInternal::listDir(const QUrl &url)
 
     bool hasDot = false;
 
-    while (ftpReadDir(ftpEnt)) {
+    ReadDirResult readResult;
+    while ((readResult = ftpReadDir(ftpEnt)) == ReadDirResult::Entry) {
         qCDebug(KIO_FTP) << ftpEnt.name;
         // Q_ASSERT( !ftpEnt.name.isEmpty() );
         if (!ftpEnt.name.isEmpty()) {
@@ -1571,6 +1596,13 @@ Result FtpInternal::listDir(const QUrl &url)
             q->listEntry(entry);
             entry.clear();
         }
+    }
+    if (readResult == ReadDirResult::TimedOut) {
+        // The server stopped answering, so both connections are dropped without QUIT and the next
+        // command logs in again.
+        ftpCloseDataConnection();
+        ftpCloseControlConnection();
+        return Result::fail(ERR_SERVER_TIMEOUT, m_host);
     }
 
     // inject dot entry if it is missing
@@ -1613,6 +1645,7 @@ Result FtpInternal::ftpOpenDir(const QString &path)
     if (m_mlsdSupported) {
         result = ftpOpenCommand("MLSD", QString(), 'I', KJob::NoError);
     }
+    m_listingIsMlsd = result.success();
 
     // Don't use the path in the list command:
     // We changed into this directory anyway - so it's enough just to send "list".
@@ -1639,13 +1672,131 @@ Result FtpInternal::ftpOpenDir(const QString &path)
     return Result::pass();
 }
 
-bool FtpInternal::ftpReadDir(FtpEntry &de)
+// RFC 3659 "perm" lists the rights of the logged-in user, so only the user bits are set.
+static mode_t accessFromMlsdPerm(QStringView perm, bool isDir)
+{
+    const auto has = [perm](char16_t c) {
+        return perm.contains(QChar(c), Qt::CaseInsensitive);
+    };
+    mode_t access = 0;
+    if (isDir) {
+        if (has(u'l')) {
+            access |= S_IRUSR;
+        }
+        if (has(u'c') || has(u'm')) {
+            access |= S_IWUSR;
+        }
+        if (has(u'e')) {
+            access |= S_IXUSR;
+        }
+    } else {
+        if (has(u'r')) {
+            access |= S_IRUSR;
+        }
+        if (has(u'w') || has(u'a')) {
+            access |= S_IWUSR;
+        }
+    }
+    return access;
+}
+
+// Parses an MLSD line, "fact=value;fact=value; name". Returns std::nullopt for a line to skip.
+// UNIX.mode wins over perm; with neither, the entry gets the mode stat() reports.
+static std::optional<FtpEntry> parseMlsdLine(QString line)
+{
+    // Only the line ending is removed, a name can start or end with a space.
+    while (line.endsWith(u'\n') || line.endsWith(u'\r')) {
+        line.chop(1);
+    }
+    const qsizetype spaceIdx = line.indexOf(u' ');
+    if (spaceIdx == -1) {
+        return std::nullopt;
+    }
+
+    FtpEntry de;
+    de.name = line.mid(spaceIdx + 1);
+    de.type = S_IFREG;
+    de.size = 0;
+
+    bool isCurrentDir = false;
+    std::optional<mode_t> unixMode;
+    std::optional<QStringView> perm;
+
+    const QStringView facts = QStringView(line).left(spaceIdx);
+    for (const QStringView fact : facts.split(u';', Qt::SkipEmptyParts)) {
+        const qsizetype eqIdx = fact.indexOf(u'=');
+        if (eqIdx == -1) {
+            continue;
+        }
+        const QStringView name = fact.left(eqIdx);
+        const QStringView value = fact.mid(eqIdx + 1);
+
+        if (name.compare(u"type", Qt::CaseInsensitive) == 0) {
+            if (value.compare(u"pdir", Qt::CaseInsensitive) == 0) {
+                return std::nullopt;
+            } else if (value.compare(u"cdir", Qt::CaseInsensitive) == 0) {
+                isCurrentDir = true;
+                de.type = S_IFDIR;
+            } else if (value.startsWith(u"dir", Qt::CaseInsensitive)) {
+                de.type = S_IFDIR;
+            } else if (value.startsWith(u"OS.unix=slink", Qt::CaseInsensitive)) {
+                de.type = S_IFLNK;
+
+                // Check for target attached after colon (e.g., "OS.unix=slink:/usr/local/...")
+                const qsizetype colonPos = value.indexOf(u':');
+                if (colonPos != -1 && colonPos + 1 < value.length()) {
+                    de.link = value.mid(colonPos + 1).toString();
+                }
+            }
+        } else if (name.compare(u"size", Qt::CaseInsensitive) == 0) {
+            de.size = value.toLongLong();
+        } else if (name.compare(u"modify", Qt::CaseInsensitive) == 0) {
+            // The value is YYYYMMDDHHMMSS[.sss], left(14) drops the fraction of a second.
+            const QString seconds = value.left(14).toString();
+            de.date = QDateTime::fromString(seconds, QStringLiteral("yyyyMMddHHmmss"));
+            de.date.setTimeZone(QTimeZone("UTC"));
+        } else if (name.compare(u"perm", Qt::CaseInsensitive) == 0) {
+            perm = value;
+        } else if (name.compare(u"unix.mode", Qt::CaseInsensitive) == 0) {
+            bool ok = false;
+            const uint mode = value.toUInt(&ok, 8);
+            if (ok) {
+                unixMode = mode & 07777;
+            }
+        } else if (name.compare(u"unix.owner", Qt::CaseInsensitive) == 0) {
+            de.owner = value.toString();
+        } else if (name.compare(u"unix.group", Qt::CaseInsensitive) == 0) {
+            de.group = value.toString();
+        }
+    }
+
+    // The cdir entry describes the listed directory itself, whatever name the server gives it.
+    if (isCurrentDir) {
+        de.name = QStringLiteral(".");
+    } else if (de.name == QLatin1String(".") || de.name == QLatin1String("..")) {
+        return std::nullopt;
+    }
+
+    if (unixMode) {
+        de.access = *unixMode;
+    } else if (perm) {
+        de.access = accessFromMlsdPerm(*perm, de.type == S_IFDIR);
+    } else {
+        de.access = de.type == S_IFDIR ? 0755 : 0644;
+    }
+    return de;
+}
+
+FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
 {
     Q_ASSERT(m_data);
 
     // get a line from the data connection ...
     while (true) {
-        while (!m_data->canReadLine() && m_data->waitForReadyRead((DEFAULT_READ_TIMEOUT * 1000))) { }
+        if (!waitForLine(m_data)) {
+            qCWarning(KIO_FTP) << "No listing data for" << DEFAULT_READ_TIMEOUT << "seconds";
+            return ReadDirResult::TimedOut;
+        }
         QByteArray data = m_data->readLine();
         if (data.size() == 0) {
             break;
@@ -1654,67 +1805,12 @@ bool FtpInternal::ftpReadDir(FtpEntry &de)
         const char *buffer = data.data();
         qCDebug(KIO_FTP) << "dir > " << buffer;
 
-        if (m_mlsdSupported) {
-            // MLSD format: fact=value;fact=value; filename
-            // Example: Type=file;Size=123;Modify=20260826123000; my file.txt
-            QString line = QString::fromUtf8(data).trimmed();
-            int spaceIdx = line.indexOf(QLatin1Char(' '));
-            if (spaceIdx == -1)
-                continue;
-
-            QString factsPart = line.left(spaceIdx);
-            de.name = line.mid(spaceIdx + 1);
-            if (de.name == QLatin1String(".") || de.name == QLatin1String(".."))
-                continue;
-
-            de.type = S_IFREG;
-            de.size = 0;
-            de.access = S_IRUSR | S_IRGRP | S_IROTH; // Default readable
-
-            int start = 0;
-            while (start < factsPart.length()) {
-                int end = factsPart.indexOf(QLatin1Char(';'), start);
-                if (end == -1)
-                    end = factsPart.length();
-
-                int eqIdx = factsPart.indexOf(QLatin1Char('='), start);
-                if (eqIdx != -1 && eqIdx < end) {
-                    QString name = factsPart.mid(start, eqIdx - start).toLower();
-                    QString value = factsPart.mid(eqIdx + 1, end - eqIdx - 1);
-
-                    if (name == QLatin1String("type")) {
-                        if (value.startsWith(QLatin1String("dir"), Qt::CaseInsensitive)) {
-                            de.type = S_IFDIR;
-                        } else if (value.startsWith(QLatin1String("OS.unix=slink"), Qt::CaseInsensitive)) {
-                            de.type = S_IFLNK;
-
-                            // Check for target attached after colon (e.g., "OS.unix=slink:/usr/local/...")
-                            int colonPos = value.indexOf(QLatin1Char(':'));
-                            if (colonPos != -1 && colonPos + 1 < value.length()) {
-                                de.link = value.mid(colonPos + 1);
-                            }
-                        }
-                    } else if (name == QLatin1String("size")) {
-                        de.size = value.toLongLong();
-                    } else if (name == QLatin1String("modify")) {
-                        // Format: YYYYMMDDHHMMSS[.sss]
-                        de.date = QDateTime::fromString(value.left(14), QStringLiteral("yyyyMMddHHmmss"));
-                        de.date.setTimeZone(QTimeZone("UTC"));
-                    } else if (name == QLatin1String("unix.mode")) {
-                        bool ok;
-                        uint mode = value.toUInt(&ok, 8);
-                        if (ok)
-                            de.access = mode;
-                    } else if (name == QLatin1String("unix.owner")) {
-                        de.owner = value;
-                    } else if (name == QLatin1String("unix.group")) {
-                        de.group = value;
-                    }
-                }
-
-                start = end + 1;
+        if (m_listingIsMlsd) {
+            if (std::optional<FtpEntry> entry = parseMlsdLine(QString::fromUtf8(data))) {
+                de = std::move(*entry);
+                return ReadDirResult::Entry;
             }
-            return true;
+            continue;
         }
 
         // Normally the listing looks like
@@ -1935,10 +2031,10 @@ bool FtpInternal::ftpReadDir(FtpEntry &de)
 
             de.date = QDateTime(QDate(year, month, day), QTime(hour, minute));
             qCDebug(KIO_FTP) << de.date;
-            return true;
+            return ReadDirResult::Entry;
         }
     } // line invalid, loop to get another line
-    return false;
+    return ReadDirResult::End;
 }
 
 //===============================================================================

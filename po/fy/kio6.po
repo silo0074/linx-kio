@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kcmkio\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-30 00:56+0000\n"
+"POT-Creation-Date: 2026-12-25 00:57+0000\n"
 "PO-Revision-Date: 2009-06-21 13:33+0100\n"
 "Last-Translator: Berend Ytsma <berendy@gmail.com>\n"
 "Language-Team: Frysk <kde-i18n-fry@kde.org>\n"
@@ -46,7 +46,7 @@ msgstr ""
 "<qt>Koe de eigner fan triem <b>%1</b> net oanpasse. Jo hawwe net de nedige "
 "rjochten foar dizze wiziging.</qt>"
 
-#: core/copyjob.cpp:173 kioworkers/file/file_unix.cpp:697
+#: core/copyjob.cpp:189 kioworkers/file/file_unix.cpp:698
 #, fuzzy, kde-format
 #| msgid ""
 #| "Could not create symlink %1.\n"
@@ -61,7 +61,7 @@ msgstr ""
 "De symb. keppeling %1 koe net makke wurde.\n"
 "Kontrolearje de tagongsrjochten."
 
-#: core/copyjob.cpp:185
+#: core/copyjob.cpp:201
 #, kde-format
 msgid ""
 "Could not create \"%1\".\n"
@@ -71,7 +71,7 @@ msgid ""
 "folder name) with an underscore \"_\"."
 msgstr ""
 
-#: core/copyjob.cpp:193
+#: core/copyjob.cpp:209
 #, kde-format
 msgid ""
 "Could not create \"%1\".\n"
@@ -81,30 +81,30 @@ msgid ""
 "file name) with an underscore \"_\"."
 msgstr ""
 
-#: core/copyjob.cpp:1604 core/job_error.cpp:588
+#: core/copyjob.cpp:1649 core/job_error.cpp:588
 #, kde-format
 msgid "Folder Already Exists"
 msgstr "Map bestiet al"
 
-#: core/copyjob.cpp:1943 core/copyjob.cpp:3130 core/filecopyjob.cpp:394
+#: core/copyjob.cpp:1984 core/copyjob.cpp:3219 core/filecopyjob.cpp:394
 #: core/job_error.cpp:577 widgets/paste.cpp:50
 #, kde-format
 msgid "File Already Exists"
 msgstr "Triem bestiet al"
 
-#: core/copyjob.cpp:1943 core/copyjob.cpp:3130
+#: core/copyjob.cpp:1984 core/copyjob.cpp:3219
 #, kde-format
 msgid "Already Exists as Folder"
 msgstr "Bestiet al as map"
 
-#: core/copyjob.cpp:2101 kioworkers/trash/kio_trash.cpp:294
+#: core/copyjob.cpp:2142 kioworkers/trash/kio_trash.cpp:294
 #, fuzzy, kde-format
 #| msgctxt "to trash"
 #| msgid "&Trash"
 msgid "Trash"
 msgstr "Jiskefet"
 
-#: core/copyjob.cpp:2850
+#: core/copyjob.cpp:2939
 #, kde-format
 msgid "%1 changed after it was copied, so it was not deleted."
 msgstr ""
@@ -2376,19 +2376,19 @@ msgstr ""
 msgid "Undocumented Error"
 msgstr "Net dokumintearre flater"
 
-#: core/kfileitem.cpp:1564
+#: core/kfileitem.cpp:1576
 #, fuzzy, kde-format
 #| msgid "Symbolic Link"
 msgid "(Symbolic Link to %1)"
 msgstr "Keppeling nei applikaasje..."
 
-#: core/kfileitem.cpp:1566
+#: core/kfileitem.cpp:1578
 #, fuzzy, kde-format
 #| msgid "Link to %1 (%2)"
 msgid "(%1, Link to %2)"
 msgstr "Keppeling nei %1 (%2)"
 
-#: core/kfileitem.cpp:1569
+#: core/kfileitem.cpp:1581
 #, fuzzy, kde-format
 #| msgid "Points to:"
 msgid " (Points to %1)"
@@ -2597,7 +2597,7 @@ msgstr "Der is gjin io-slave fûn foar protokol '%1'."
 msgid "&Details"
 msgstr "&Details"
 
-#: core/workerinterface.cpp:335 kioworkers/http/http.cpp:320
+#: core/workerinterface.cpp:335 kioworkers/http/http.cpp:350
 #: widgets/sslui.cpp:97
 #, kde-format
 msgid "&Forever"
@@ -2608,7 +2608,7 @@ msgstr "&Tenei altyd"
 msgid "Co&ntinue"
 msgstr "Trochgea&n"
 
-#: core/workerinterface.cpp:341 kioworkers/http/http.cpp:321
+#: core/workerinterface.cpp:341 kioworkers/http/http.cpp:351
 #: widgets/sslui.cpp:98
 #, fuzzy, kde-format
 #| msgid "&Current Sessions Only"
@@ -2700,9 +2700,9 @@ msgctxt "@action"
 msgid "New Folder…"
 msgstr "Nije map"
 
-#: filewidgets/kdiroperator.cpp:2082 widgets/jobuidelegate.cpp:271
-#: widgets/jobuidelegate.cpp:272 widgets/jobuidelegate.cpp:281
-#: widgets/jobuidelegate.cpp:282 widgets/widgetsaskuseractionhandler.cpp:314
+#: filewidgets/kdiroperator.cpp:2082 widgets/jobuidelegate.cpp:272
+#: widgets/jobuidelegate.cpp:273 widgets/jobuidelegate.cpp:282
+#: widgets/jobuidelegate.cpp:283 widgets/widgetsaskuseractionhandler.cpp:314
 #, kde-format
 msgid "Move to Trash"
 msgstr "Nei it Jiskefet"
@@ -3092,53 +3092,53 @@ msgstr ""
 "applikaasje (%1) brûke wolle.\n"
 "<p>Oars wurdt se beskikber yn alle applikaasjes.</qt>"
 
-#: filewidgets/kfileplacesitem.cpp:221
+#: filewidgets/kfileplacesitem.cpp:222
 #, fuzzy, kde-format
 #| msgid "Places"
 msgctxt "@item"
 msgid "Places"
 msgstr "Places"
 
-#: filewidgets/kfileplacesitem.cpp:224
+#: filewidgets/kfileplacesitem.cpp:225
 #, fuzzy, kde-format
 #| msgid "Remove"
 msgctxt "@item"
 msgid "Remote"
 msgstr "Fuortsmite"
 
-#: filewidgets/kfileplacesitem.cpp:227
+#: filewidgets/kfileplacesitem.cpp:228
 #, kde-format
 msgctxt "@item The place group section name for recent dynamic lists"
 msgid "Recent"
 msgstr ""
 
-#: filewidgets/kfileplacesitem.cpp:230
+#: filewidgets/kfileplacesitem.cpp:231
 #, fuzzy, kde-format
 #| msgid "Search"
 msgctxt "@item"
 msgid "Search For"
 msgstr "Sykje"
 
-#: filewidgets/kfileplacesitem.cpp:233
+#: filewidgets/kfileplacesitem.cpp:234
 #, fuzzy, kde-format
 #| msgid "Devices"
 msgctxt "@item"
 msgid "Devices"
 msgstr "Apparaten"
 
-#: filewidgets/kfileplacesitem.cpp:236
+#: filewidgets/kfileplacesitem.cpp:237
 #, kde-format
 msgctxt "@item"
 msgid "Removable Devices"
 msgstr ""
 
-#: filewidgets/kfileplacesitem.cpp:239
+#: filewidgets/kfileplacesitem.cpp:240
 #, kde-format
 msgctxt "@item"
 msgid "Tags"
 msgstr ""
 
-#: filewidgets/kfileplacesitem.cpp:344
+#: filewidgets/kfileplacesitem.cpp:349
 #, fuzzy, kde-format
 #| msgid "%1 (%2)"
 msgctxt "@info:tooltip path (mounted from)"
@@ -3231,55 +3231,55 @@ msgctxt "KFile System Bookmarks"
 msgid "Modified Yesterday"
 msgstr ""
 
-#: filewidgets/kfileplacesmodel.cpp:1134
+#: filewidgets/kfileplacesmodel.cpp:1141
 #, fuzzy, kde-format
 #| msgid "Could not find the program '%1'"
 msgctxt "Placeholder is error message"
 msgid "Could not add to the Places panel: %1"
 msgstr "Koe programma '%1' net fine"
 
-#: filewidgets/kfileplacesmodel.cpp:1141
+#: filewidgets/kfileplacesmodel.cpp:1148
 #, fuzzy, kde-format
 #| msgid "The file or folder %1 does not exist."
 msgid "Only folders can be added to the Places panel."
 msgstr "De triem of map %1 bestiet net."
 
-#: filewidgets/kfileplacesmodel.cpp:1384
+#: filewidgets/kfileplacesmodel.cpp:1391
 #, fuzzy, kde-format
 #| msgid "Change &Policy..."
 msgctxt "@action:inmenu"
 msgid "Configure…"
 msgstr "Belie&d feroarje..."
 
-#: filewidgets/kfileplacesmodel.cpp:1420
+#: filewidgets/kfileplacesmodel.cpp:1427
 #, fuzzy, kde-format
 #| msgid "&Remove Entry"
 msgctxt "@action:inmenu"
 msgid "Releasing…"
 msgstr "Utjefte:"
 
-#: filewidgets/kfileplacesmodel.cpp:1422
+#: filewidgets/kfileplacesmodel.cpp:1429
 #, fuzzy, kde-format
 #| msgid "&Remove Entry"
 msgctxt "@action:inmenu"
 msgid "&Release"
 msgstr "Utjefte:"
 
-#: filewidgets/kfileplacesmodel.cpp:1426
+#: filewidgets/kfileplacesmodel.cpp:1433
 #, fuzzy, kde-format
 #| msgid "&Remove Entry"
 msgctxt "@action:inmenu"
 msgid "Safely Removing…"
 msgstr "Item wiskje"
 
-#: filewidgets/kfileplacesmodel.cpp:1428
+#: filewidgets/kfileplacesmodel.cpp:1435
 #, fuzzy, kde-format
 #| msgid "&Remove Entry"
 msgctxt "@action:inmenu"
 msgid "&Safely Remove"
 msgstr "Item wiskje"
 
-#: filewidgets/kfileplacesmodel.cpp:1433
+#: filewidgets/kfileplacesmodel.cpp:1440
 #, fuzzy, kde-format
 #| msgctxt "@title job"
 #| msgid "Unmounting"
@@ -3287,27 +3287,27 @@ msgctxt "@action:inmenu"
 msgid "Unmounting…"
 msgstr "Dwaande mei ôfkeppeljen"
 
-#: filewidgets/kfileplacesmodel.cpp:1435
+#: filewidgets/kfileplacesmodel.cpp:1442
 #, fuzzy, kde-format
 #| msgid "Unmount"
 msgctxt "@action:inmenu"
 msgid "&Unmount"
 msgstr "Ofkeppelje (unmount)"
 
-#: filewidgets/kfileplacesmodel.cpp:1459
+#: filewidgets/kfileplacesmodel.cpp:1466
 #, fuzzy, kde-format
 #| msgid "Eject"
 msgctxt "@action:inmenu"
 msgid "&Eject"
 msgstr "Utsmite"
 
-#: filewidgets/kfileplacesmodel.cpp:1506
+#: filewidgets/kfileplacesmodel.cpp:1513
 #, fuzzy, kde-format
 #| msgid "The specified resource may not exist."
 msgid "The device '%1' is not a disk and cannot be ejected."
 msgstr "De opjûne boarne bestiet mooglik net."
 
-#: filewidgets/kfileplacesmodel.cpp:1542
+#: filewidgets/kfileplacesmodel.cpp:1549
 #, fuzzy, kde-format
 #| msgid ""
 #| "An error occurred while attempting to %1, %2. A summary of the reasons is "
@@ -3317,18 +3317,18 @@ msgstr ""
 "In flater hat him foardien by it besykjen om te %1, %2. In gearfetting fan "
 "de oarsaken fine jo hjirûnder.<ul>"
 
-#: filewidgets/kfileplacesmodel.cpp:1544
+#: filewidgets/kfileplacesmodel.cpp:1551
 #, fuzzy, kde-format
 #| msgid "An unexpected error (%1) occurred while attempting to %2."
 msgid "An error occurred while accessing '%1'"
 msgstr "der gie wat mis by it analysearjen fan it elemint"
 
-#: filewidgets/kfileplacesmodel.cpp:1571
+#: filewidgets/kfileplacesmodel.cpp:1578
 #, kde-format
 msgid "One or more files on this device are open within an application."
 msgstr ""
 
-#: filewidgets/kfileplacesmodel.cpp:1574
+#: filewidgets/kfileplacesmodel.cpp:1581
 #, kde-kuit-format
 msgid ""
 "One or more files on this device are opened in application <application>"
@@ -3339,13 +3339,13 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: filewidgets/kfileplacesmodel.cpp:1577
+#: filewidgets/kfileplacesmodel.cpp:1584
 #, kde-format
 msgctxt "separator in list of apps blocking device unmount"
 msgid ", "
 msgstr ""
 
-#: filewidgets/kfileplacesmodel.cpp:1624
+#: filewidgets/kfileplacesmodel.cpp:1631
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Reformat or Edit with Partition Manager"
@@ -3818,20 +3818,20 @@ msgstr ""
 "(dizze punt sil automatysk fuorthelle wurde).</li></ol>Binne jo net wis? Lit "
 "dizze opsje dan oanstean. Dit makket it behearen fan jo triemen ienfâldiger."
 
-#: filewidgets/kfilewidget.cpp:2963
+#: filewidgets/kfilewidget.cpp:2972
 #, fuzzy, kde-format
 #| msgid "&Filter:"
 msgid "&File type:"
 msgstr "&Filterje:"
 
-#: filewidgets/kfilewidget.cpp:2967
+#: filewidgets/kfilewidget.cpp:2976
 #, kde-format
 msgid ""
 "<qt>This is the file type selector. It is used to select the format that the "
 "file will be saved as.</qt>"
 msgstr ""
 
-#: filewidgets/kfilewidget.cpp:2969
+#: filewidgets/kfilewidget.cpp:2978
 #, kde-format
 msgid ""
 "<qt>This is the file type selector. It is used to select the format of the "
@@ -4058,48 +4058,48 @@ msgstr "Kies in byldka&ike:"
 msgid "You can change the icon later in folder properties."
 msgstr ""
 
-#: filewidgets/kurlnavigator.cpp:627
+#: filewidgets/kurlnavigator.cpp:635
 #, fuzzy, kde-format
 #| msgid "Location:"
 msgid "Copy Location"
 msgstr "Lokaasje:"
 
 #. i18n: ectx: property (text), widget (QPushButton, pasteButton)
-#: filewidgets/kurlnavigator.cpp:631 widgets/checksumswidget.ui:42
+#: filewidgets/kurlnavigator.cpp:639 widgets/checksumswidget.ui:42
 #, kde-format
 msgid "Paste"
 msgstr "Plakke"
 
-#: filewidgets/kurlnavigator.cpp:651
+#: filewidgets/kurlnavigator.cpp:659
 #, fuzzy, kde-format
 #| msgid "Open With"
 msgctxt "@item:inmenu"
 msgid "Open \"%1\" in New Tab"
 msgstr "Iepenje mei"
 
-#: filewidgets/kurlnavigator.cpp:659
+#: filewidgets/kurlnavigator.cpp:667
 #, fuzzy, kde-format
 #| msgid "Open With"
 msgctxt "@item:inmenu"
 msgid "Open \"%1\" in New Window"
 msgstr "Iepenje mei"
 
-#: filewidgets/kurlnavigator.cpp:668
+#: filewidgets/kurlnavigator.cpp:676
 #, kde-format
 msgid "Edit"
 msgstr "Bewurkje"
 
-#: filewidgets/kurlnavigator.cpp:671
+#: filewidgets/kurlnavigator.cpp:679
 #, kde-format
 msgid "Navigate"
 msgstr ""
 
-#: filewidgets/kurlnavigator.cpp:686
+#: filewidgets/kurlnavigator.cpp:694
 #, fuzzy, kde-format
 msgid "Show Full Path"
 msgstr "In foarbyld fan de skermbefeiliging sjen litte."
 
-#: filewidgets/kurlnavigator.cpp:863
+#: filewidgets/kurlnavigator.cpp:871
 #, fuzzy, kde-kuit-format
 #| msgid "Do you really want to delete this item?"
 #| msgid_plural "Do you really want to delete these %1 items?"
@@ -4107,7 +4107,7 @@ msgctxt "@info:tooltip for button. 1 is path"
 msgid "Go to any location on the path <filename>%1</filename>"
 msgstr "Binne jo wis dat jo dit item fuortsmite wolle?"
 
-#: filewidgets/kurlnavigatorbutton.cpp:741
+#: filewidgets/kurlnavigatorbutton.cpp:746
 #, fuzzy, kde-format
 #| msgid "Store"
 msgctxt "@action:inmenu"
@@ -4217,7 +4217,7 @@ msgstr ""
 msgid "Icon file too big, download aborted"
 msgstr ""
 
-#: gui/filepreviewjob.cpp:319
+#: gui/filepreviewjob.cpp:327
 #, kde-format
 msgctxt "%1 is a file url"
 msgid "FilePreviewJob: skipping an empty file, might be a broken symlink: %1"
@@ -4526,49 +4526,49 @@ msgstr "Koe it programma \"umount\" net fine"
 msgid "No media in device for %1"
 msgstr "Gjin media yn apparaat foar %1"
 
-#: kioworkers/file/file_unix.cpp:882
+#: kioworkers/file/file_unix.cpp:883
 #, fuzzy, kde-format
 #| msgid "Could not enter folder %1."
 msgid "Could not get user id for given user name %1"
 msgstr "Koe net yn map %1 komme."
 
-#: kioworkers/file/file_unix.cpp:893
+#: kioworkers/file/file_unix.cpp:894
 #, kde-format
 msgid "Could not get group id for given group name %1"
 msgstr ""
 
-#: kioworkers/file/file_unix_copy.cpp:1155
+#: kioworkers/file/file_unix_copy.cpp:1156
 #, kde-format
 msgid "Writing the copied data to the device..."
 msgstr ""
 
-#: kioworkers/file/file_unix_copy.cpp:1453
+#: kioworkers/file/file_unix_copy.cpp:1481
 #, kde-format
 msgid "Malformed batch copy request"
 msgstr ""
 
-#: kioworkers/ftp/ftp.cpp:361
+#: kioworkers/ftp/ftp.cpp:374
 #, kde-format
 msgid "Opening connection to host %1"
 msgstr "Dwaande mei it ferbininen mei host %1"
 
-#: kioworkers/ftp/ftp.cpp:376
+#: kioworkers/ftp/ftp.cpp:389
 #, kde-format
 msgid "Connected to host %1"
 msgstr "Ferbûn mei host %1"
 
-#: kioworkers/ftp/ftp.cpp:484
+#: kioworkers/ftp/ftp.cpp:497
 #, fuzzy, kde-format
 #| msgid "%1 (%2)"
 msgid "%1 (Error %2)"
 msgstr "%1 (%2)"
 
-#: kioworkers/ftp/ftp.cpp:514
+#: kioworkers/ftp/ftp.cpp:527
 #, kde-format
 msgid "Sending login information"
 msgstr "Dwaande mei it ferstjoeren fan oanmeldynformaasje"
 
-#: kioworkers/ftp/ftp.cpp:564
+#: kioworkers/ftp/ftp.cpp:577
 #, kde-format
 msgid ""
 "Message sent:\n"
@@ -4585,33 +4585,33 @@ msgstr ""
 "%2\n"
 "\n"
 
-#: kioworkers/ftp/ftp.cpp:575 kioworkers/http/http.cpp:199
+#: kioworkers/ftp/ftp.cpp:588 kioworkers/http/http.cpp:229
 #, kde-format
 msgid "You need to supply a username and a password to access this site."
 msgstr ""
 "Jo moatte in brûkersnamme en in wachtwurd opjaan om dizze webside te besjen."
 
-#: kioworkers/ftp/ftp.cpp:577 kioworkers/http/http.cpp:201
+#: kioworkers/ftp/ftp.cpp:590 kioworkers/http/http.cpp:231
 #, kde-format
 msgid "Site:"
 msgstr "Webside:"
 
-#: kioworkers/ftp/ftp.cpp:578 kioworkers/ftp/ftp.cpp:2652
+#: kioworkers/ftp/ftp.cpp:591 kioworkers/ftp/ftp.cpp:2748
 #, kde-format
 msgid "<b>%1</b>"
 msgstr "<b>%1</b>"
 
-#: kioworkers/ftp/ftp.cpp:671
+#: kioworkers/ftp/ftp.cpp:684
 #, kde-format
 msgid "Login OK"
 msgstr "Oanmelding yn oarder"
 
-#: kioworkers/ftp/ftp.cpp:699
+#: kioworkers/ftp/ftp.cpp:712
 #, kde-format
 msgid "Could not login to %1."
 msgstr "Koe net oanmelde yn %1."
 
-#: kioworkers/ftp/ftp.cpp:1084
+#: kioworkers/ftp/ftp.cpp:1097
 #, fuzzy, kde-format
 #| msgid "Launching %1"
 msgid ""
@@ -4619,7 +4619,7 @@ msgid ""
 "The server said: \"%1\""
 msgstr "Opstarte fan %1"
 
-#: kioworkers/ftp/ftp.cpp:2647 kioworkers/http/http.cpp:223
+#: kioworkers/ftp/ftp.cpp:2743 kioworkers/http/http.cpp:253
 #, kde-format
 msgid ""
 "You need to supply a username and a password for the proxy server listed "
@@ -4628,12 +4628,12 @@ msgstr ""
 "Jo moatte in brûkersnamme en in wachtwurd opjaan foar de neikommende "
 "proksytsjinners, foardat jo tagong krije kinne ta hokker webside ek mar."
 
-#: kioworkers/ftp/ftp.cpp:2651 kioworkers/http/http.cpp:227
+#: kioworkers/ftp/ftp.cpp:2747 kioworkers/http/http.cpp:257
 #, kde-format
 msgid "Proxy:"
 msgstr "Proksy:"
 
-#: kioworkers/ftp/ftp.cpp:2654
+#: kioworkers/ftp/ftp.cpp:2750
 #, kde-format
 msgid "Proxy Authentication Failed."
 msgstr "Proksy-authentikaasje mislearre."
@@ -4681,121 +4681,121 @@ msgstr ""
 msgid "Could not find filename %1 in %2."
 msgstr "Koe triem %1 net lêze."
 
-#: kioworkers/http/http.cpp:176
+#: kioworkers/http/http.cpp:201
 #, kde-format
 msgid "<b>%1</b> at <b>%2</b>"
 msgstr "<b>%1</b> by <b>%2</b>"
 
-#: kioworkers/http/http.cpp:316 widgets/sslui.cpp:93
+#: kioworkers/http/http.cpp:346 widgets/sslui.cpp:93
 #, kde-format
 msgid ""
 "Would you like to accept this certificate forever without being prompted?"
 msgstr ""
 "Wolle jo dit sertifikaat tenei altyd akseptearje sûnder warskôge te wurden?"
 
-#: kioworkers/http/http.cpp:319 widgets/sslui.cpp:60 widgets/sslui.cpp:96
+#: kioworkers/http/http.cpp:349 widgets/sslui.cpp:60 widgets/sslui.cpp:96
 #: widgets/widgetsaskuseractionhandler.cpp:526
 #, kde-format
 msgid "Server Authentication"
 msgstr "Tsjinnerautentikaasje"
 
-#: kioworkers/http/http.cpp:1442
+#: kioworkers/http/http.cpp:1493
 #, kde-format
 msgid "Otherwise, the request would have succeeded."
 msgstr "Oarsom wie it fersyk wol slagge."
 
-#: kioworkers/http/http.cpp:1445
+#: kioworkers/http/http.cpp:1496
 #, fuzzy, kde-format
 #| msgid "retrieve property values"
 msgctxt "request type"
 msgid "retrieve property values"
 msgstr "Feroarje de wearde fn in profyleigenskip"
 
-#: kioworkers/http/http.cpp:1447
+#: kioworkers/http/http.cpp:1498
 #, fuzzy, kde-format
 #| msgid "set property values"
 msgctxt "request type"
 msgid "set property values"
 msgstr "XIM-tsjinner ynstelle"
 
-#: kioworkers/http/http.cpp:1449
+#: kioworkers/http/http.cpp:1500
 #, fuzzy, kde-format
 #| msgid "create the requested folder"
 msgctxt "request type"
 msgid "create the requested folder"
 msgstr "Nij&e map oanmeitsje"
 
-#: kioworkers/http/http.cpp:1451
+#: kioworkers/http/http.cpp:1502
 #, fuzzy, kde-format
 #| msgid "copy the specified file or folder"
 msgctxt "request type"
 msgid "copy the specified file or folder"
 msgstr "De triem of map %1 bestiet net."
 
-#: kioworkers/http/http.cpp:1453
+#: kioworkers/http/http.cpp:1504
 #, fuzzy, kde-format
 #| msgid "move the specified file or folder"
 msgctxt "request type"
 msgid "move the specified file or folder"
 msgstr "De triem of map %1 bestiet net."
 
-#: kioworkers/http/http.cpp:1455
+#: kioworkers/http/http.cpp:1506
 #, fuzzy, kde-format
 #| msgid "search in the specified folder"
 msgctxt "request type"
 msgid "search in the specified folder"
 msgstr "De oantsjutte map bestiet al."
 
-#: kioworkers/http/http.cpp:1457
+#: kioworkers/http/http.cpp:1508
 #, fuzzy, kde-format
 #| msgid "lock the specified file or folder"
 msgctxt "request type"
 msgid "lock the specified file or folder"
 msgstr "De triem of map %1 bestiet net."
 
-#: kioworkers/http/http.cpp:1459
+#: kioworkers/http/http.cpp:1510
 #, fuzzy, kde-format
 #| msgid "unlock the specified file or folder"
 msgctxt "request type"
 msgid "unlock the specified file or folder"
 msgstr "De triem of map %1 bestiet net."
 
-#: kioworkers/http/http.cpp:1461
+#: kioworkers/http/http.cpp:1512
 #, fuzzy, kde-format
 #| msgid "delete the specified file or folder"
 msgctxt "request type"
 msgid "delete the specified file or folder"
 msgstr "De triem of map %1 bestiet net."
 
-#: kioworkers/http/http.cpp:1463
+#: kioworkers/http/http.cpp:1514
 #, fuzzy, kde-format
 #| msgid "query the server's capabilities"
 msgctxt "request type"
 msgid "query the server's capabilities"
 msgstr "SSL-tsjinner"
 
-#: kioworkers/http/http.cpp:1465
+#: kioworkers/http/http.cpp:1516
 #, fuzzy, kde-format
 #| msgid "retrieve the contents of the specified file or folder"
 msgctxt "request type"
 msgid "retrieve the contents of the specified file or folder"
 msgstr "De opjûne triem of map <strong>%1</strong> bestiet net."
 
-#: kioworkers/http/http.cpp:1467
+#: kioworkers/http/http.cpp:1518
 #, fuzzy, kde-format
 #| msgid "search in the specified folder"
 msgctxt "request type"
 msgid "run a report in the specified folder"
 msgstr "De oantsjutte map bestiet al."
 
-#: kioworkers/http/http.cpp:1475
+#: kioworkers/http/http.cpp:1526
 #, fuzzy, kde-format
 #| msgid "An unexpected error (%1) occurred while attempting to %2."
 msgctxt "%1: code, %2: request type"
 msgid "An unexpected error (%1) occurred while attempting to %2."
 msgstr "In ûnferwachte flater (%1) hat him foardien by it besykjen om te %2."
 
-#: kioworkers/http/http.cpp:1515
+#: kioworkers/http/http.cpp:1566
 #, fuzzy, kde-format
 #| msgid ""
 #| "An error occurred while attempting to %1, %2. A summary of the reasons is "
@@ -4808,14 +4808,14 @@ msgstr ""
 "In flater hat him foardien by it besykjen om te %1, %2. In gearfetting fan "
 "de oarsaken fine jo hjirûnder.<ul>"
 
-#: kioworkers/http/http.cpp:1533 kioworkers/http/http.cpp:1677
+#: kioworkers/http/http.cpp:1584 kioworkers/http/http.cpp:1728
 #, fuzzy, kde-format
 #| msgid "Access was denied while attempting to %1."
 msgctxt "%1: request type"
 msgid "Access was denied while attempting to %1."
 msgstr "De tagong ta de opjûne boarne <b>%1</b>, is wegere."
 
-#: kioworkers/http/http.cpp:1547 kioworkers/http/http.cpp:1684
+#: kioworkers/http/http.cpp:1598 kioworkers/http/http.cpp:1735
 #, kde-format
 msgid ""
 "A resource cannot be created at the destination until one or more "
@@ -4824,7 +4824,7 @@ msgstr ""
 "In helpboarne kin net oanmakke wurde op de bestimming oant ien of mear "
 "tuskentiidse kolleksjes (mappen) oanmakke binnen."
 
-#: kioworkers/http/http.cpp:1556
+#: kioworkers/http/http.cpp:1607
 #, fuzzy, kde-format
 #| msgid ""
 #| "The server was unable to maintain the liveness of the properties listed "
@@ -4841,29 +4841,29 @@ msgstr ""
 "\"propertybehaviour\" te behâlden of jo prebeare in triem te oerskriuwen "
 "wylst jo fersocht hawwe om gjin triemen te oerskriuwen. %1"
 
-#: kioworkers/http/http.cpp:1564
+#: kioworkers/http/http.cpp:1615
 #, kde-format
 msgid "The requested lock could not be granted. %1"
 msgstr "De fersochte beskoatteling koe net tastien wurde. %1"
 
-#: kioworkers/http/http.cpp:1570
+#: kioworkers/http/http.cpp:1621
 #, kde-format
 msgid "The server does not support the request type of the body."
 msgstr "De tsjinner stipet net it fersochte type fan it lichem."
 
-#: kioworkers/http/http.cpp:1575 kioworkers/http/http.cpp:1692
+#: kioworkers/http/http.cpp:1626 kioworkers/http/http.cpp:1743
 #, fuzzy, kde-format
 #| msgid "Unable to %1 because the resource is locked."
 msgctxt "%1: request type"
 msgid "Unable to %1 because the resource is locked."
 msgstr "It %1 mislearre om't de helpboarne beskoattele is."
 
-#: kioworkers/http/http.cpp:1579
+#: kioworkers/http/http.cpp:1630
 #, kde-format
 msgid "This action was prevented by another error."
 msgstr "Dizze aksje waard wjerhâlden troch in oare flater."
 
-#: kioworkers/http/http.cpp:1586 kioworkers/http/http.cpp:1699
+#: kioworkers/http/http.cpp:1637 kioworkers/http/http.cpp:1750
 #, fuzzy, kde-format
 #| msgid ""
 #| "Unable to %1 because the destination server refuses to accept the file or "
@@ -4876,7 +4876,7 @@ msgstr ""
 "Koe net %1 omdat de bestimmingstsjinner wegeret de triem of de map oan te "
 "nimmen."
 
-#: kioworkers/http/http.cpp:1595 kioworkers/http/http.cpp:1708
+#: kioworkers/http/http.cpp:1646 kioworkers/http/http.cpp:1759
 #, kde-format
 msgid ""
 "The destination resource does not have sufficient space to record the state "
@@ -4885,20 +4885,20 @@ msgstr ""
 "De bestimmingshelpboarne hat net genôch romte om de steat fan de helpboarne "
 "nei it útfieren fan dizze metoade op te nimmen."
 
-#: kioworkers/http/http.cpp:1648
+#: kioworkers/http/http.cpp:1699
 #, fuzzy, kde-format
 #| msgid "The specified resource may not exist."
 msgid "The resource cannot be deleted."
 msgstr "Der koe net fan de boarne lêzen wurde"
 
-#: kioworkers/http/http.cpp:1668
+#: kioworkers/http/http.cpp:1719
 #, fuzzy, kde-format
 #| msgid "upload %1"
 msgctxt "request type"
 msgid "upload %1"
 msgstr "Oplade"
 
-#: kioworkers/http/http.cpp:1719
+#: kioworkers/http/http.cpp:1770
 #, fuzzy, kde-format
 #| msgid "An unexpected error (%1) occurred while attempting to %2."
 msgctxt "%1: response code, %2: request type"
@@ -5461,7 +5461,7 @@ msgstr ""
 msgid "Undo File Copy Confirmation"
 msgstr "Triem kin net fan %1 nei %2 kopiearre wurde. (flaterkoade: %3)"
 
-#: widgets/jobuidelegate.cpp:230
+#: widgets/jobuidelegate.cpp:231
 #, kde-kuit-format
 msgctxt "@info"
 msgid ""
@@ -5470,14 +5470,14 @@ msgid ""
 "emphasis>"
 msgstr ""
 
-#: widgets/jobuidelegate.cpp:233 widgets/jobuidelegate.cpp:247
-#: widgets/jobuidelegate.cpp:259 widgets/widgetsaskuseractionhandler.cpp:205
+#: widgets/jobuidelegate.cpp:234 widgets/jobuidelegate.cpp:248
+#: widgets/jobuidelegate.cpp:260 widgets/widgetsaskuseractionhandler.cpp:205
 #, fuzzy, kde-format
 #| msgid "Delete Entry"
 msgid "Delete Permanently"
 msgstr "Item wiskje"
 
-#: widgets/jobuidelegate.cpp:234 widgets/jobuidelegate.cpp:248
+#: widgets/jobuidelegate.cpp:235 widgets/jobuidelegate.cpp:249
 #: widgets/widgetsaskuseractionhandler.cpp:248
 #: widgets/widgetsaskuseractionhandler.cpp:270
 #: widgets/widgetsaskuseractionhandler.cpp:292
@@ -5487,7 +5487,7 @@ msgctxt "@action:button"
 msgid "Delete Permanently"
 msgstr "Item wiskje"
 
-#: widgets/jobuidelegate.cpp:243
+#: widgets/jobuidelegate.cpp:244
 #, kde-kuit-format
 msgctxt "@info"
 msgid ""
@@ -5499,7 +5499,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: widgets/jobuidelegate.cpp:258 widgets/widgetsaskuseractionhandler.cpp:299
+#: widgets/jobuidelegate.cpp:259 widgets/widgetsaskuseractionhandler.cpp:299
 #, kde-kuit-format
 msgctxt "@info"
 msgid ""
@@ -5507,7 +5507,7 @@ msgid ""
 "><emphasis strong='true'>This action cannot be undone.</emphasis>"
 msgstr ""
 
-#: widgets/jobuidelegate.cpp:260 widgets/widgetsaskuseractionhandler.cpp:301
+#: widgets/jobuidelegate.cpp:261 widgets/widgetsaskuseractionhandler.cpp:301
 #, fuzzy, kde-format
 #| msgctxt "to trash"
 #| msgid "&Trash"
@@ -5515,7 +5515,7 @@ msgctxt "@action:button"
 msgid "Empty Trash"
 msgstr "Jiskefet leegje"
 
-#: widgets/jobuidelegate.cpp:270 widgets/widgetsaskuseractionhandler.cpp:307
+#: widgets/jobuidelegate.cpp:271 widgets/widgetsaskuseractionhandler.cpp:307
 #, fuzzy, kde-kuit-format
 #| msgid "Do you really want to delete this item?"
 #| msgid_plural "Do you really want to delete these %1 items?"
@@ -5525,7 +5525,7 @@ msgid ""
 "filename>"
 msgstr "Binne jo wis dat jo dit item fuortsmite wolle?"
 
-#: widgets/jobuidelegate.cpp:279
+#: widgets/jobuidelegate.cpp:280
 #, fuzzy, kde-format
 #| msgid "Do you really want to delete this item?"
 #| msgid_plural "Do you really want to delete these %1 items?"
@@ -5694,43 +5694,43 @@ msgstr "Systeem Konfiguraasje oan't bywurkjen"
 msgid "Updating system configuration…"
 msgstr "Systeemkonfiguraasje oan't bywurkjen."
 
-#: widgets/kdirmodel.cpp:1313
+#: widgets/kdirmodel.cpp:1318
 #, kde-format
 msgctxt "@title:column"
 msgid "Name"
 msgstr "Namme"
 
-#: widgets/kdirmodel.cpp:1315
+#: widgets/kdirmodel.cpp:1320
 #, kde-format
 msgctxt "@title:column"
 msgid "Size"
 msgstr "Grutte"
 
-#: widgets/kdirmodel.cpp:1317
+#: widgets/kdirmodel.cpp:1322
 #, kde-format
 msgctxt "@title:column"
 msgid "Date"
 msgstr "Datum"
 
-#: widgets/kdirmodel.cpp:1319
+#: widgets/kdirmodel.cpp:1324
 #, kde-format
 msgctxt "@title:column"
 msgid "Permissions"
 msgstr "Tagongsrjochten"
 
-#: widgets/kdirmodel.cpp:1321
+#: widgets/kdirmodel.cpp:1326
 #, kde-format
 msgctxt "@title:column"
 msgid "Owner"
 msgstr "Eigner"
 
-#: widgets/kdirmodel.cpp:1323
+#: widgets/kdirmodel.cpp:1328
 #, kde-format
 msgctxt "@title:column"
 msgid "Group"
 msgstr "Groep"
 
-#: widgets/kdirmodel.cpp:1325
+#: widgets/kdirmodel.cpp:1330
 #, kde-format
 msgctxt "@title:column"
 msgid "Type"
@@ -7110,57 +7110,49 @@ msgstr[1] "Dizze %1 mappen brûke avansearre tagongsrjochten."
 msgid "These files use advanced permissions."
 msgstr "Dizze triemen brûke avansearre tagongsrjochten."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2149
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2151
 #, kde-format
 msgctxt "@title:tab"
 msgid "C&hecksums"
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2314
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2316
 #, kde-format
 msgctxt "@info:progress computation in the background"
 msgid "Verifying checksum… (%1%)"
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2422
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2644
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2424
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2654
 #, fuzzy, kde-format
 #| msgid "Calculating..."
 msgctxt "@info:progress Calculating hash for multiple files"
 msgid "Calculating… (%1/%2)"
 msgstr "Dwaande mei berekkenjen..."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2439
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2646
-#, fuzzy, kde-format
-#| msgid "Calculating..."
-msgctxt "@info:progress Calculating hash"
-msgid "Calculating… (%1%)"
-msgstr "Dwaande mei berekkenjen..."
-
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2509
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2519
 #, kde-format
 msgid "Invalid checksum."
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2512
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2522
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "The given input is not a valid MD5, SHA1 or SHA256 checksum."
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2523
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2533
 #, kde-format
 msgid "Checksums match."
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2526
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2536
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "The computed checksum and the expected checksum match."
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2538
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2548
 #, kde-format
 msgid ""
 "<p>Checksums do not match.</p>This may be due to a faulty download. Try re-"
@@ -7168,77 +7160,84 @@ msgid ""
 "source of the file."
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2544
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2554
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "The computed checksum and the expected checksum differ."
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2552
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2562
 #, kde-format
 msgctxt "@info:progress computation in the background"
 msgid "Verifying checksum…"
 msgstr ""
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2620
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2630
 #, fuzzy, kde-format
 #| msgid "The new file name is empty."
 msgid "The checksums of all files are identical."
 msgstr "De nije triemnamme is leech."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2625
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2635
 #, fuzzy, kde-format
 #| msgid "The new file name is empty."
 msgid "The selected files have different checksums."
 msgstr "De nije triemnamme is leech."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2631
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2641
 #, fuzzy, kde-format
 #| msgid "Calculating..."
 msgctxt "@info:progress"
 msgid "Calculating…"
 msgstr "Dwaande mei berekkenjen..."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2762
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2656
+#, fuzzy, kde-format
+#| msgid "Calculating..."
+msgctxt "@info:progress Calculating hash"
+msgid "Calculating… (%1%)"
+msgstr "Dwaande mei berekkenjen..."
+
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2772
 #, kde-format
 msgid "U&RL"
 msgstr "U&RL-adres"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2768
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2778
 #, kde-format
 msgid "URL:"
 msgstr "URL-adres:"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2837
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3108
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2847
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3118
 #, fuzzy, kde-format
 #| msgid "Only executables on local file systems are supported."
 msgid ""
 "Could not save properties. Only entries on local file systems are supported."
 msgstr "Allinne útfierbere triemen op lokale triemsystemen wurde stipe."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2908
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2918
 #, kde-format
 msgid "&Application"
 msgstr "A&pplikaasje"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3048
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3058
 #, kde-format
 msgid "Add File Type for %1"
 msgstr "Heakje triemtype ta foar %1"
 
 #  i18n: file ./kfile/kpropertiesmimetypebase.ui line 27
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3049
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3059
 #, kde-format
 msgid "Select one or more file types to add:"
 msgstr "Selektearje ien as mear triemtypen om ta te heakjen:"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3187
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3197
 #, kde-format
 msgid "Only executables on local file systems are supported."
 msgstr "Allinne útfierbere triemen op lokale triemsystemen wurde stipe."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3202
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3212
 #, kde-format
 msgid "Advanced Options for %1"
 msgstr "Avansearre opsjes foar %1"

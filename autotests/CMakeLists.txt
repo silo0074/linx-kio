@@ -25,6 +25,7 @@ endif()
 
 ecm_add_tests(
  ${kacltest_SRC}
+ kcoredirlistershutdowntest.cpp
  listdirtest.cpp
  kmountpointtest.cpp
  upurltest.cpp
@@ -44,6 +45,11 @@ ecm_add_tests(
  LINK_LIBRARIES KF6::KIOCore KF6::I18n KF6::ConfigCore KF6::Service Qt6::Test Qt6::Network Qt6::Xml
 )
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  ecm_add_test(listdirlongnametest.cpp LINK_LIBRARIES KF6::KIOCore Qt6::Test ${CMAKE_DL_LIBS})
+  # The test replaces readdir(), and the file worker loaded at run time has to see it.
+  set_target_properties(listdirlongnametest PROPERTIES ENABLE_EXPORTS ON)
+endif()
 
 ecm_add_tests(
   deletejobtest.cpp
@@ -73,6 +79,11 @@ if (NOT WIN32)
   target_link_libraries(kfileitemtest Qt6::Concurrent)
   if(ACL_FOUND)
     target_link_libraries(jobtest ${ACL_LIBS}) # copyFilePreservesAcl()
+  endif()
+
+  # this should be done by cmake, see bug 371721
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set_property(TARGET jobtest APPEND PROPERTY AUTOMOC_MOC_OPTIONS --include ${CMAKE_BINARY_DIR}/src/core/moc_predefs.h)
   endif()
 endif()
 
@@ -196,6 +207,15 @@ ecm_add_tests(
 )
 target_link_libraries(openwithtest KF6::Service KF6::ConfigCore)
 
+foreach(application IN ITEMS QCoreApplication QGuiApplication QApplication)
+  ecm_add_test(jobuidelegatefactorytest.cpp
+    TEST_NAME jobuidelegatefactorytest_${application}
+    ENVIRONMENT QT_QPA_PLATFORM=offscreen
+    LINK_LIBRARIES KF6::KIOCore KF6::KIOWidgets Qt6::Test
+  )
+  target_compile_definitions(jobuidelegatefactorytest_${application} PRIVATE TEST_APPLICATION=${application})
+endforeach()
+
 # disable some tests that fail on Windows ATM
 if (NOT WIN32)
   ecm_add_tests(
@@ -314,11 +334,6 @@ endif()
 endif()
 endif()
 
-# this should be done by cmake, see bug 371721
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    set_property(TARGET jobtest APPEND PROPERTY AUTOMOC_MOC_OPTIONS --include ${CMAKE_BINARY_DIR}/src/core/moc_predefs.h)
-endif()
-
 # Benchmark, compiled, but not run automatically with ctest
 add_executable(kcoredirlister_benchmark kcoredirlister_benchmark.cpp)
 target_link_libraries(kcoredirlister_benchmark KF6::KIOCore KF6::KIOWidgets Qt6::Test)
@@ -331,3 +346,7 @@ target_link_libraries(udsentry_benchmark KF6::KIOCore KF6::KIOWidgets Qt6::Test)
 
 add_executable(ksambashare_benchmark ksambashare_benchmark.cpp)
 target_link_libraries(ksambashare_benchmark KF6::KIOCore Qt6::Test)
+
+add_executable(kchecksums_benchmark kchecksums_benchmark.cpp)
+target_link_libraries(kchecksums_benchmark KF6::KIOCore KF6::KIOWidgets Qt6::Test Qt6::Concurrent)
+target_include_directories(kchecksums_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/src/widgets ${CMAKE_BINARY_DIR}/src/widgets)

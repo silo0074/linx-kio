@@ -16,7 +16,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kio4\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
-"POT-Creation-Date: 2026-11-30 00:56+0000\n"
+"POT-Creation-Date: 2026-12-25 00:57+0000\n"
 "PO-Revision-Date: 2025-09-13 12:21+0200\n"
 "Last-Translator: Martin Hansen <mh306602@gmail.com>\n"
 "Language-Team: Norwegian Bokmål <l10n-no@nuug.no>\n"
@@ -58,7 +58,7 @@ msgstr ""
 "<qt>Klarte ikke endre eierskapet til fila <b>%1</b>. Du har ikke "
 "tilstrekkelig tillatelser til å utføre endringa.</qt>"
 
-#: core/copyjob.cpp:173 kioworkers/file/file_unix.cpp:697
+#: core/copyjob.cpp:189 kioworkers/file/file_unix.cpp:698
 #, kde-format
 msgctxt ""
 "The first arg is the path to the symlink that couldn't be created, the "
@@ -70,7 +70,7 @@ msgstr ""
 "Klarte ikke opprette symbolsk lenke «%1».\n"
 "Filsystemet du overfører til (%2) støtter ikke symbolske lenker."
 
-#: core/copyjob.cpp:185
+#: core/copyjob.cpp:201
 #, kde-format
 msgid ""
 "Could not create \"%1\".\n"
@@ -83,7 +83,7 @@ msgstr ""
 "Filsystemet (%2) til målmappa godtar ikke disse tegnene i mappenavn: %3\n"
 "Velg «Bytt ut» for å bytte ut ugyldige tegn (i målmappa) med undertegn («_»)."
 
-#: core/copyjob.cpp:193
+#: core/copyjob.cpp:209
 #, kde-format
 msgid ""
 "Could not create \"%1\".\n"
@@ -96,28 +96,28 @@ msgstr ""
 "Filsystemet (%2) til målfila godtar ikke disse tegnene i filnavn: %3\n"
 "Velg «Bytt ut» for å bytte ut ugyldige tegn (i målfila) med undertegn («_»)."
 
-#: core/copyjob.cpp:1604 core/job_error.cpp:588
+#: core/copyjob.cpp:1649 core/job_error.cpp:588
 #, kde-format
 msgid "Folder Already Exists"
 msgstr "Mappa finnes fra før"
 
-#: core/copyjob.cpp:1943 core/copyjob.cpp:3130 core/filecopyjob.cpp:394
+#: core/copyjob.cpp:1984 core/copyjob.cpp:3219 core/filecopyjob.cpp:394
 #: core/job_error.cpp:577 widgets/paste.cpp:50
 #, kde-format
 msgid "File Already Exists"
 msgstr "Fila finnes fra før"
 
-#: core/copyjob.cpp:1943 core/copyjob.cpp:3130
+#: core/copyjob.cpp:1984 core/copyjob.cpp:3219
 #, kde-format
 msgid "Already Exists as Folder"
 msgstr "Finnes fra før som mappe"
 
-#: core/copyjob.cpp:2101 kioworkers/trash/kio_trash.cpp:294
+#: core/copyjob.cpp:2142 kioworkers/trash/kio_trash.cpp:294
 #, kde-format
 msgid "Trash"
 msgstr "Papirkurv"
 
-#: core/copyjob.cpp:2850
+#: core/copyjob.cpp:2939
 #, kde-format
 msgid "%1 changed after it was copied, so it was not deleted."
 msgstr ""
@@ -2276,17 +2276,17 @@ msgstr "Prøv å reformater til et filsystem som støtter så store filer."
 msgid "Undocumented Error"
 msgstr "Udokumentert feil"
 
-#: core/kfileitem.cpp:1564
+#: core/kfileitem.cpp:1576
 #, kde-format
 msgid "(Symbolic Link to %1)"
 msgstr "(Symbolsk lenke til %1)"
 
-#: core/kfileitem.cpp:1566
+#: core/kfileitem.cpp:1578
 #, kde-format
 msgid "(%1, Link to %2)"
 msgstr "(%1, Lenke til %2)"
 
-#: core/kfileitem.cpp:1569
+#: core/kfileitem.cpp:1581
 #, kde-format
 msgid " (Points to %1)"
 msgstr " (Peker til %1)"
@@ -2497,7 +2497,7 @@ msgstr "Fant ikke den kjørbare fila «kioworker» ved «%1»"
 msgid "&Details"
 msgstr "&Detaljer"
 
-#: core/workerinterface.cpp:335 kioworkers/http/http.cpp:320
+#: core/workerinterface.cpp:335 kioworkers/http/http.cpp:350
 #: widgets/sslui.cpp:97
 #, kde-format
 msgid "&Forever"
@@ -2508,7 +2508,7 @@ msgstr "&For alltid"
 msgid "Co&ntinue"
 msgstr "F&ortsett"
 
-#: core/workerinterface.cpp:341 kioworkers/http/http.cpp:321
+#: core/workerinterface.cpp:341 kioworkers/http/http.cpp:351
 #: widgets/sslui.cpp:98
 #, kde-format
 msgid "&Current Session only"
@@ -2595,9 +2595,9 @@ msgctxt "@action"
 msgid "New Folder…"
 msgstr "Ny mappe …"
 
-#: filewidgets/kdiroperator.cpp:2082 widgets/jobuidelegate.cpp:271
-#: widgets/jobuidelegate.cpp:272 widgets/jobuidelegate.cpp:281
-#: widgets/jobuidelegate.cpp:282 widgets/widgetsaskuseractionhandler.cpp:314
+#: filewidgets/kdiroperator.cpp:2082 widgets/jobuidelegate.cpp:272
+#: widgets/jobuidelegate.cpp:273 widgets/jobuidelegate.cpp:282
+#: widgets/jobuidelegate.cpp:283 widgets/widgetsaskuseractionhandler.cpp:314
 #, kde-format
 msgid "Move to Trash"
 msgstr "Flytt til papirkurven"
@@ -2937,49 +2937,49 @@ msgstr ""
 "bruker dette programmet «%1». <br /><br />Hvis ikke, blir oppføringa "
 "tilgjengelig i alle programmer.</qt>"
 
-#: filewidgets/kfileplacesitem.cpp:221
+#: filewidgets/kfileplacesitem.cpp:222
 #, kde-format
 msgctxt "@item"
 msgid "Places"
 msgstr "Steder"
 
-#: filewidgets/kfileplacesitem.cpp:224
+#: filewidgets/kfileplacesitem.cpp:225
 #, kde-format
 msgctxt "@item"
 msgid "Remote"
 msgstr "Fjernlager"
 
-#: filewidgets/kfileplacesitem.cpp:227
+#: filewidgets/kfileplacesitem.cpp:228
 #, kde-format
 msgctxt "@item The place group section name for recent dynamic lists"
 msgid "Recent"
 msgstr "Nylige"
 
-#: filewidgets/kfileplacesitem.cpp:230
+#: filewidgets/kfileplacesitem.cpp:231
 #, kde-format
 msgctxt "@item"
 msgid "Search For"
 msgstr "Søk etter"
 
-#: filewidgets/kfileplacesitem.cpp:233
+#: filewidgets/kfileplacesitem.cpp:234
 #, kde-format
 msgctxt "@item"
 msgid "Devices"
 msgstr "Enheter"
 
-#: filewidgets/kfileplacesitem.cpp:236
+#: filewidgets/kfileplacesitem.cpp:237
 #, kde-format
 msgctxt "@item"
 msgid "Removable Devices"
 msgstr "Flyttbare enheter"
 
-#: filewidgets/kfileplacesitem.cpp:239
+#: filewidgets/kfileplacesitem.cpp:240
 #, kde-format
 msgctxt "@item"
 msgid "Tags"
 msgstr "Merkelapper"
 
-#: filewidgets/kfileplacesitem.cpp:344
+#: filewidgets/kfileplacesitem.cpp:349
 #, kde-format
 msgctxt "@info:tooltip path (mounted from)"
 msgid "%1 (from %2)"
@@ -3057,86 +3057,86 @@ msgctxt "KFile System Bookmarks"
 msgid "Modified Yesterday"
 msgstr "Endret i går"
 
-#: filewidgets/kfileplacesmodel.cpp:1134
+#: filewidgets/kfileplacesmodel.cpp:1141
 #, kde-format
 msgctxt "Placeholder is error message"
 msgid "Could not add to the Places panel: %1"
 msgstr "Klarte ikke legge til i «Steder»-panelet: %1"
 
-#: filewidgets/kfileplacesmodel.cpp:1141
+#: filewidgets/kfileplacesmodel.cpp:1148
 #, kde-format
 msgid "Only folders can be added to the Places panel."
 msgstr "Du kan bare legge mapper til «Steder»-panelet."
 
-#: filewidgets/kfileplacesmodel.cpp:1384
+#: filewidgets/kfileplacesmodel.cpp:1391
 #, fuzzy, kde-format
 msgctxt "@action:inmenu"
 msgid "Configure…"
 msgstr "Sett opp nettsnarveier …"
 
-#: filewidgets/kfileplacesmodel.cpp:1420
+#: filewidgets/kfileplacesmodel.cpp:1427
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Releasing…"
 msgstr "Slipper løs..."
 
-#: filewidgets/kfileplacesmodel.cpp:1422
+#: filewidgets/kfileplacesmodel.cpp:1429
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "&Release"
 msgstr "&Løs ut"
 
-#: filewidgets/kfileplacesmodel.cpp:1426
+#: filewidgets/kfileplacesmodel.cpp:1433
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Safely Removing…"
 msgstr "Fjerner trygt …"
 
-#: filewidgets/kfileplacesmodel.cpp:1428
+#: filewidgets/kfileplacesmodel.cpp:1435
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "&Safely Remove"
 msgstr "&Fjern trygt"
 
-#: filewidgets/kfileplacesmodel.cpp:1433
+#: filewidgets/kfileplacesmodel.cpp:1440
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Unmounting…"
 msgstr "Avmonterer …"
 
-#: filewidgets/kfileplacesmodel.cpp:1435
+#: filewidgets/kfileplacesmodel.cpp:1442
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "&Unmount"
 msgstr "&Avmonter"
 
-#: filewidgets/kfileplacesmodel.cpp:1459
+#: filewidgets/kfileplacesmodel.cpp:1466
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "&Eject"
 msgstr "&Løs ut"
 
-#: filewidgets/kfileplacesmodel.cpp:1506
+#: filewidgets/kfileplacesmodel.cpp:1513
 #, kde-format
 msgid "The device '%1' is not a disk and cannot be ejected."
 msgstr "Enheten «%1» er ikke en disk og kan ikke løses ut."
 
-#: filewidgets/kfileplacesmodel.cpp:1542
+#: filewidgets/kfileplacesmodel.cpp:1549
 #, kde-format
 msgid "An error occurred while accessing '%1', the system responded: %2"
 msgstr "En feil oppsto under forsøk på tilgang til «%1», systemet sa: %2"
 
-#: filewidgets/kfileplacesmodel.cpp:1544
+#: filewidgets/kfileplacesmodel.cpp:1551
 #, kde-format
 msgid "An error occurred while accessing '%1'"
 msgstr "En feil oppsto under forsøk på tilgang til «%1»"
 
-#: filewidgets/kfileplacesmodel.cpp:1571
+#: filewidgets/kfileplacesmodel.cpp:1578
 #, kde-format
 msgid "One or more files on this device are open within an application."
 msgstr "En eller flere filer på denne enheten er i bruk av et program."
 
-#: filewidgets/kfileplacesmodel.cpp:1574
+#: filewidgets/kfileplacesmodel.cpp:1581
 #, kde-kuit-format
 msgid ""
 "One or more files on this device are opened in application <application>"
@@ -3151,13 +3151,13 @@ msgstr[1] ""
 "En eller flere filer på denne enheten er i bruk av følgende programmer: "
 "<application>\"%2\"</application>."
 
-#: filewidgets/kfileplacesmodel.cpp:1577
+#: filewidgets/kfileplacesmodel.cpp:1584
 #, kde-format
 msgctxt "separator in list of apps blocking device unmount"
 msgid ", "
 msgstr ", "
 
-#: filewidgets/kfileplacesmodel.cpp:1624
+#: filewidgets/kfileplacesmodel.cpp:1631
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Reformat or Edit with Partition Manager"
@@ -3565,12 +3565,12 @@ msgstr ""
 "automatisk fjernet).</li></ol> Hvis du ikke er sikker, så behold valget "
 "slått på, fordi det gjør det lettere å holde styr på filene dine."
 
-#: filewidgets/kfilewidget.cpp:2963
+#: filewidgets/kfilewidget.cpp:2972
 #, kde-format
 msgid "&File type:"
 msgstr "&Filtype:"
 
-#: filewidgets/kfilewidget.cpp:2967
+#: filewidgets/kfilewidget.cpp:2976
 #, kde-format
 msgid ""
 "<qt>This is the file type selector. It is used to select the format that the "
@@ -3579,7 +3579,7 @@ msgstr ""
 "<qt>Dette er filtypevelgeren. Du bruker den til å velge i hvilket format "
 "fila skal lagres.</qt>"
 
-#: filewidgets/kfilewidget.cpp:2969
+#: filewidgets/kfilewidget.cpp:2978
 #, fuzzy, kde-format
 msgid ""
 "<qt>This is the file type selector. It is used to select the format of the "
@@ -3798,53 +3798,53 @@ msgstr "Velg et &ikon:"
 msgid "You can change the icon later in folder properties."
 msgstr ""
 
-#: filewidgets/kurlnavigator.cpp:627
+#: filewidgets/kurlnavigator.cpp:635
 #, fuzzy, kde-format
 #| msgid "Location:"
 msgid "Copy Location"
 msgstr "Adresse:"
 
 #. i18n: ectx: property (text), widget (QPushButton, pasteButton)
-#: filewidgets/kurlnavigator.cpp:631 widgets/checksumswidget.ui:42
+#: filewidgets/kurlnavigator.cpp:639 widgets/checksumswidget.ui:42
 #, kde-format
 msgid "Paste"
 msgstr "Lim inn"
 
-#: filewidgets/kurlnavigator.cpp:651
+#: filewidgets/kurlnavigator.cpp:659
 #, kde-format
 msgctxt "@item:inmenu"
 msgid "Open \"%1\" in New Tab"
 msgstr "Åpne «%1» i ny fane"
 
-#: filewidgets/kurlnavigator.cpp:659
+#: filewidgets/kurlnavigator.cpp:667
 #, kde-format
 msgctxt "@item:inmenu"
 msgid "Open \"%1\" in New Window"
 msgstr "Åpne «%1» i nytt vindu"
 
-#: filewidgets/kurlnavigator.cpp:668
+#: filewidgets/kurlnavigator.cpp:676
 #, kde-format
 msgid "Edit"
 msgstr "Rediger"
 
-#: filewidgets/kurlnavigator.cpp:671
+#: filewidgets/kurlnavigator.cpp:679
 #, kde-format
 msgid "Navigate"
 msgstr "Naviger"
 
-#: filewidgets/kurlnavigator.cpp:686
+#: filewidgets/kurlnavigator.cpp:694
 #, kde-format
 msgid "Show Full Path"
 msgstr "Vis hele adressen"
 
-#: filewidgets/kurlnavigator.cpp:863
+#: filewidgets/kurlnavigator.cpp:871
 #, kde-kuit-format
 msgctxt "@info:tooltip for button. 1 is path"
 msgid "Go to any location on the path <filename>%1</filename>"
 msgstr ""
 "Gå til hvilken som helst plassering på adressen <filename>%1</filename>"
 
-#: filewidgets/kurlnavigatorbutton.cpp:741
+#: filewidgets/kurlnavigatorbutton.cpp:746
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "More"
@@ -3949,7 +3949,7 @@ msgstr "Feil ved lagring av bilde %1"
 msgid "Icon file too big, download aborted"
 msgstr "Ikonfila er for stor – avbryter nedlasting"
 
-#: gui/filepreviewjob.cpp:319
+#: gui/filepreviewjob.cpp:327
 #, kde-format
 msgctxt "%1 is a file url"
 msgid "FilePreviewJob: skipping an empty file, might be a broken symlink: %1"
@@ -4257,47 +4257,47 @@ msgstr "Fant ikke programmet «umount»"
 msgid "No media in device for %1"
 msgstr "Ingen media i enheten for %1"
 
-#: kioworkers/file/file_unix.cpp:882
+#: kioworkers/file/file_unix.cpp:883
 #, kde-format
 msgid "Could not get user id for given user name %1"
 msgstr "Kunne ikke hente bruker-ID-en for gitt brukernavn %1"
 
-#: kioworkers/file/file_unix.cpp:893
+#: kioworkers/file/file_unix.cpp:894
 #, kde-format
 msgid "Could not get group id for given group name %1"
 msgstr "Kunne ikke hente gruppe-ID-en for gitt gruppenavn %1"
 
-#: kioworkers/file/file_unix_copy.cpp:1155
+#: kioworkers/file/file_unix_copy.cpp:1156
 #, kde-format
 msgid "Writing the copied data to the device..."
 msgstr ""
 
-#: kioworkers/file/file_unix_copy.cpp:1453
+#: kioworkers/file/file_unix_copy.cpp:1481
 #, kde-format
 msgid "Malformed batch copy request"
 msgstr ""
 
-#: kioworkers/ftp/ftp.cpp:361
+#: kioworkers/ftp/ftp.cpp:374
 #, kde-format
 msgid "Opening connection to host %1"
 msgstr "Åpner forbindelse til vert %1"
 
-#: kioworkers/ftp/ftp.cpp:376
+#: kioworkers/ftp/ftp.cpp:389
 #, kde-format
 msgid "Connected to host %1"
 msgstr "Koblet til vert %1"
 
-#: kioworkers/ftp/ftp.cpp:484
+#: kioworkers/ftp/ftp.cpp:497
 #, kde-format
 msgid "%1 (Error %2)"
 msgstr "%1 (Feil %2)"
 
-#: kioworkers/ftp/ftp.cpp:514
+#: kioworkers/ftp/ftp.cpp:527
 #, kde-format
 msgid "Sending login information"
 msgstr "Sender innloggingsinformasjon"
 
-#: kioworkers/ftp/ftp.cpp:564
+#: kioworkers/ftp/ftp.cpp:577
 #, kde-format
 msgid ""
 "Message sent:\n"
@@ -4314,33 +4314,33 @@ msgstr ""
 "%2\n"
 "\n"
 
-#: kioworkers/ftp/ftp.cpp:575 kioworkers/http/http.cpp:199
+#: kioworkers/ftp/ftp.cpp:588 kioworkers/http/http.cpp:229
 #, kde-format
 msgid "You need to supply a username and a password to access this site."
 msgstr ""
 "Du må oppgi et brukernavn samt passord for å få tilgang til dette nettstedet."
 
-#: kioworkers/ftp/ftp.cpp:577 kioworkers/http/http.cpp:201
+#: kioworkers/ftp/ftp.cpp:590 kioworkers/http/http.cpp:231
 #, kde-format
 msgid "Site:"
 msgstr "Nettsted:"
 
-#: kioworkers/ftp/ftp.cpp:578 kioworkers/ftp/ftp.cpp:2652
+#: kioworkers/ftp/ftp.cpp:591 kioworkers/ftp/ftp.cpp:2748
 #, kde-format
 msgid "<b>%1</b>"
 msgstr "<b>%1</b>"
 
-#: kioworkers/ftp/ftp.cpp:671
+#: kioworkers/ftp/ftp.cpp:684
 #, kde-format
 msgid "Login OK"
 msgstr "Innlogging OK"
 
-#: kioworkers/ftp/ftp.cpp:699
+#: kioworkers/ftp/ftp.cpp:712
 #, kde-format
 msgid "Could not login to %1."
 msgstr "Klarte ikke logge inn til %1."
 
-#: kioworkers/ftp/ftp.cpp:1084
+#: kioworkers/ftp/ftp.cpp:1097
 #, kde-format
 msgid ""
 "\n"
@@ -4349,7 +4349,7 @@ msgstr ""
 "\n"
 "Tjeneren sa: «%1»"
 
-#: kioworkers/ftp/ftp.cpp:2647 kioworkers/http/http.cpp:223
+#: kioworkers/ftp/ftp.cpp:2743 kioworkers/http/http.cpp:253
 #, kde-format
 msgid ""
 "You need to supply a username and a password for the proxy server listed "
@@ -4358,12 +4358,12 @@ msgstr ""
 "Du må oppgi brukernavn og passord for mellomtjeneren under, før du får "
 "tilgang til noen nettsteder."
 
-#: kioworkers/ftp/ftp.cpp:2651 kioworkers/http/http.cpp:227
+#: kioworkers/ftp/ftp.cpp:2747 kioworkers/http/http.cpp:257
 #, kde-format
 msgid "Proxy:"
 msgstr "Mellomtjener:"
 
-#: kioworkers/ftp/ftp.cpp:2654
+#: kioworkers/ftp/ftp.cpp:2750
 #, kde-format
 msgid "Proxy Authentication Failed."
 msgstr "Mislykket mellomtjenerautentisering."
@@ -4408,107 +4408,107 @@ msgstr "Slår opp i del"
 msgid "Could not find filename %1 in %2."
 msgstr "Fant ikke filnavnet %1 i %2."
 
-#: kioworkers/http/http.cpp:176
+#: kioworkers/http/http.cpp:201
 #, kde-format
 msgid "<b>%1</b> at <b>%2</b>"
 msgstr "<b>%1</b> på <b>%2</b>"
 
-#: kioworkers/http/http.cpp:316 widgets/sslui.cpp:93
+#: kioworkers/http/http.cpp:346 widgets/sslui.cpp:93
 #, kde-format
 msgid ""
 "Would you like to accept this certificate forever without being prompted?"
 msgstr "Vil du for alltid godta dette sertifikatet uten spørsmål?"
 
-#: kioworkers/http/http.cpp:319 widgets/sslui.cpp:60 widgets/sslui.cpp:96
+#: kioworkers/http/http.cpp:349 widgets/sslui.cpp:60 widgets/sslui.cpp:96
 #: widgets/widgetsaskuseractionhandler.cpp:526
 #, kde-format
 msgid "Server Authentication"
 msgstr "Tjenerautentisering"
 
-#: kioworkers/http/http.cpp:1442
+#: kioworkers/http/http.cpp:1493
 #, kde-format
 msgid "Otherwise, the request would have succeeded."
 msgstr "Ellers ville nok forespørselen ha lyktes."
 
-#: kioworkers/http/http.cpp:1445
+#: kioworkers/http/http.cpp:1496
 #, kde-format
 msgctxt "request type"
 msgid "retrieve property values"
 msgstr "hent egenskapsverdier"
 
-#: kioworkers/http/http.cpp:1447
+#: kioworkers/http/http.cpp:1498
 #, kde-format
 msgctxt "request type"
 msgid "set property values"
 msgstr "sett egenskapsverdier"
 
-#: kioworkers/http/http.cpp:1449
+#: kioworkers/http/http.cpp:1500
 #, kde-format
 msgctxt "request type"
 msgid "create the requested folder"
 msgstr "lag den forespurte mappa"
 
-#: kioworkers/http/http.cpp:1451
+#: kioworkers/http/http.cpp:1502
 #, kde-format
 msgctxt "request type"
 msgid "copy the specified file or folder"
 msgstr "kopier den valgte fila eller mappa"
 
-#: kioworkers/http/http.cpp:1453
+#: kioworkers/http/http.cpp:1504
 #, kde-format
 msgctxt "request type"
 msgid "move the specified file or folder"
 msgstr "flytt den valgte fila eller mappa"
 
-#: kioworkers/http/http.cpp:1455
+#: kioworkers/http/http.cpp:1506
 #, kde-format
 msgctxt "request type"
 msgid "search in the specified folder"
 msgstr "søk i den valgte mappa"
 
-#: kioworkers/http/http.cpp:1457
+#: kioworkers/http/http.cpp:1508
 #, kde-format
 msgctxt "request type"
 msgid "lock the specified file or folder"
 msgstr "lås den valgte fila eller mappa"
 
-#: kioworkers/http/http.cpp:1459
+#: kioworkers/http/http.cpp:1510
 #, kde-format
 msgctxt "request type"
 msgid "unlock the specified file or folder"
 msgstr "lås opp den valgte fila eller mappa"
 
-#: kioworkers/http/http.cpp:1461
+#: kioworkers/http/http.cpp:1512
 #, kde-format
 msgctxt "request type"
 msgid "delete the specified file or folder"
 msgstr "slett den valgte fila eller mappa"
 
-#: kioworkers/http/http.cpp:1463
+#: kioworkers/http/http.cpp:1514
 #, kde-format
 msgctxt "request type"
 msgid "query the server's capabilities"
 msgstr "søk etter tjenerens evner"
 
-#: kioworkers/http/http.cpp:1465
+#: kioworkers/http/http.cpp:1516
 #, kde-format
 msgctxt "request type"
 msgid "retrieve the contents of the specified file or folder"
 msgstr "hent innholdet i den valgte fila eller mappa"
 
-#: kioworkers/http/http.cpp:1467
+#: kioworkers/http/http.cpp:1518
 #, kde-format
 msgctxt "request type"
 msgid "run a report in the specified folder"
 msgstr "kjør en rapport i den valgte mappa"
 
-#: kioworkers/http/http.cpp:1475
+#: kioworkers/http/http.cpp:1526
 #, kde-format
 msgctxt "%1: code, %2: request type"
 msgid "An unexpected error (%1) occurred while attempting to %2."
 msgstr "En uventet feil (%1) oppstod ved forsøk på %2."
 
-#: kioworkers/http/http.cpp:1515
+#: kioworkers/http/http.cpp:1566
 #, kde-format
 msgctxt "%1: request type, %2: url"
 msgid ""
@@ -4518,13 +4518,13 @@ msgstr ""
 "En feil oppsto ved forsøk på %1, %2. Du finner en oppsummering av grunnene "
 "under."
 
-#: kioworkers/http/http.cpp:1533 kioworkers/http/http.cpp:1677
+#: kioworkers/http/http.cpp:1584 kioworkers/http/http.cpp:1728
 #, kde-format
 msgctxt "%1: request type"
 msgid "Access was denied while attempting to %1."
 msgstr "Nektet tilgang ved forsøk på %1."
 
-#: kioworkers/http/http.cpp:1547 kioworkers/http/http.cpp:1684
+#: kioworkers/http/http.cpp:1598 kioworkers/http/http.cpp:1735
 #, kde-format
 msgid ""
 "A resource cannot be created at the destination until one or more "
@@ -4533,7 +4533,7 @@ msgstr ""
 "En ressurs kan ikke opprettes på målet før en eller flere mellomsamlinger "
 "(mapper) er opprettet."
 
-#: kioworkers/http/http.cpp:1556
+#: kioworkers/http/http.cpp:1607
 #, kde-format
 msgid ""
 "The server was unable to maintain the liveness of the\n"
@@ -4548,28 +4548,28 @@ msgstr ""
 "samtidig som du krevde at filer ikke skulle bli skrevet over.\n"
 " %1"
 
-#: kioworkers/http/http.cpp:1564
+#: kioworkers/http/http.cpp:1615
 #, kde-format
 msgid "The requested lock could not be granted. %1"
 msgstr "Den forespurte låsen kunne ikke innvilges. %1"
 
-#: kioworkers/http/http.cpp:1570
+#: kioworkers/http/http.cpp:1621
 #, kde-format
 msgid "The server does not support the request type of the body."
 msgstr "Tjeneren støtter ikke denne typen forespørsel."
 
-#: kioworkers/http/http.cpp:1575 kioworkers/http/http.cpp:1692
+#: kioworkers/http/http.cpp:1626 kioworkers/http/http.cpp:1743
 #, kde-format
 msgctxt "%1: request type"
 msgid "Unable to %1 because the resource is locked."
 msgstr "Kan ikke %1 fordi ressursen er låst."
 
-#: kioworkers/http/http.cpp:1579
+#: kioworkers/http/http.cpp:1630
 #, kde-format
 msgid "This action was prevented by another error."
 msgstr "Denne handlinga ble hindret av en annen feil."
 
-#: kioworkers/http/http.cpp:1586 kioworkers/http/http.cpp:1699
+#: kioworkers/http/http.cpp:1637 kioworkers/http/http.cpp:1750
 #, kde-format
 msgctxt "%1: request type"
 msgid ""
@@ -4577,7 +4577,7 @@ msgid ""
 "folder."
 msgstr "Kan ikke %1 fordi måltjeneren ikke godtar fila eller mappa."
 
-#: kioworkers/http/http.cpp:1595 kioworkers/http/http.cpp:1708
+#: kioworkers/http/http.cpp:1646 kioworkers/http/http.cpp:1759
 #, kde-format
 msgid ""
 "The destination resource does not have sufficient space to record the state "
@@ -4586,18 +4586,18 @@ msgstr ""
 "Målressursen har ikke nok plass til å ta vare på tilstanden til ressursen "
 "etter at denne metoden er kjørt."
 
-#: kioworkers/http/http.cpp:1648
+#: kioworkers/http/http.cpp:1699
 #, kde-format
 msgid "The resource cannot be deleted."
 msgstr "Ressursen kan ikke slettes."
 
-#: kioworkers/http/http.cpp:1668
+#: kioworkers/http/http.cpp:1719
 #, kde-format
 msgctxt "request type"
 msgid "upload %1"
 msgstr "Last opp %1"
 
-#: kioworkers/http/http.cpp:1719
+#: kioworkers/http/http.cpp:1770
 #, kde-format
 msgctxt "%1: response code, %2: request type"
 msgid "An unexpected error (%1) occurred while attempting to %2."
@@ -5114,7 +5114,7 @@ msgstr ""
 msgid "Undo File Copy Confirmation"
 msgstr "Angre bekreftelse av filkopiering"
 
-#: widgets/jobuidelegate.cpp:230
+#: widgets/jobuidelegate.cpp:231
 #, kde-kuit-format
 msgctxt "@info"
 msgid ""
@@ -5125,13 +5125,13 @@ msgstr ""
 "Vil du slette dette elementet for alltid?<nl/><filename>%1</filename><nl/"
 "><nl/><emphasis strong='true'>Du kan ikke angre denne handlinga.</emphasis>"
 
-#: widgets/jobuidelegate.cpp:233 widgets/jobuidelegate.cpp:247
-#: widgets/jobuidelegate.cpp:259 widgets/widgetsaskuseractionhandler.cpp:205
+#: widgets/jobuidelegate.cpp:234 widgets/jobuidelegate.cpp:248
+#: widgets/jobuidelegate.cpp:260 widgets/widgetsaskuseractionhandler.cpp:205
 #, kde-format
 msgid "Delete Permanently"
 msgstr "Slett for alltid"
 
-#: widgets/jobuidelegate.cpp:234 widgets/jobuidelegate.cpp:248
+#: widgets/jobuidelegate.cpp:235 widgets/jobuidelegate.cpp:249
 #: widgets/widgetsaskuseractionhandler.cpp:248
 #: widgets/widgetsaskuseractionhandler.cpp:270
 #: widgets/widgetsaskuseractionhandler.cpp:292
@@ -5140,7 +5140,7 @@ msgctxt "@action:button"
 msgid "Delete Permanently"
 msgstr "Slett for alltid"
 
-#: widgets/jobuidelegate.cpp:243
+#: widgets/jobuidelegate.cpp:244
 #, kde-kuit-format
 msgctxt "@info"
 msgid ""
@@ -5156,7 +5156,7 @@ msgstr[1] ""
 "Vil du slette disse %1 elementene for alltid?<nl/><nl/><emphasis "
 "strong='true'>Du kan ikke angre denne handlinga.</emphasis>"
 
-#: widgets/jobuidelegate.cpp:258 widgets/widgetsaskuseractionhandler.cpp:299
+#: widgets/jobuidelegate.cpp:259 widgets/widgetsaskuseractionhandler.cpp:299
 #, kde-kuit-format
 msgctxt "@info"
 msgid ""
@@ -5166,13 +5166,13 @@ msgstr ""
 "Vil du slette alle elementer i papirkurven for alltid?<nl/><nl/><emphasis "
 "strong='true'>Du kan ikke angre denne handlinga.</emphasis>"
 
-#: widgets/jobuidelegate.cpp:260 widgets/widgetsaskuseractionhandler.cpp:301
+#: widgets/jobuidelegate.cpp:261 widgets/widgetsaskuseractionhandler.cpp:301
 #, kde-format
 msgctxt "@action:button"
 msgid "Empty Trash"
 msgstr "Tøm papirkurven"
 
-#: widgets/jobuidelegate.cpp:270 widgets/widgetsaskuseractionhandler.cpp:307
+#: widgets/jobuidelegate.cpp:271 widgets/widgetsaskuseractionhandler.cpp:307
 #, kde-kuit-format
 msgctxt "@info"
 msgid ""
@@ -5182,7 +5182,7 @@ msgstr ""
 "Er du sikker på at du vil flytte dette elementet til papirkurven?<nl/"
 "><filename>%1</filename>"
 
-#: widgets/jobuidelegate.cpp:279
+#: widgets/jobuidelegate.cpp:280
 #, kde-format
 msgid "Do you really want to move this item to the Trash?"
 msgid_plural "Do you really want to move these %1 items to the Trash?"
@@ -5341,43 +5341,43 @@ msgstr "Oppdaterer systemoppsett"
 msgid "Updating system configuration…"
 msgstr "Oppdaterer systemoppsettet …"
 
-#: widgets/kdirmodel.cpp:1313
+#: widgets/kdirmodel.cpp:1318
 #, kde-format
 msgctxt "@title:column"
 msgid "Name"
 msgstr "Navn"
 
-#: widgets/kdirmodel.cpp:1315
+#: widgets/kdirmodel.cpp:1320
 #, kde-format
 msgctxt "@title:column"
 msgid "Size"
 msgstr "Størrelse"
 
-#: widgets/kdirmodel.cpp:1317
+#: widgets/kdirmodel.cpp:1322
 #, kde-format
 msgctxt "@title:column"
 msgid "Date"
 msgstr "Dato"
 
-#: widgets/kdirmodel.cpp:1319
+#: widgets/kdirmodel.cpp:1324
 #, kde-format
 msgctxt "@title:column"
 msgid "Permissions"
 msgstr "Tillatelser"
 
-#: widgets/kdirmodel.cpp:1321
+#: widgets/kdirmodel.cpp:1326
 #, kde-format
 msgctxt "@title:column"
 msgid "Owner"
 msgstr "Eier"
 
-#: widgets/kdirmodel.cpp:1323
+#: widgets/kdirmodel.cpp:1328
 #, kde-format
 msgctxt "@title:column"
 msgid "Group"
 msgstr "Gruppe"
 
-#: widgets/kdirmodel.cpp:1325
+#: widgets/kdirmodel.cpp:1330
 #, kde-format
 msgctxt "@title:column"
 msgid "Type"
@@ -6645,13 +6645,13 @@ msgstr[1] "Disse mappene bruker avanserte tillatelser."
 msgid "These files use advanced permissions."
 msgstr "Disse filene bruker avanserte tillatelser."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2149
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2151
 #, kde-format
 msgctxt "@title:tab"
 msgid "C&hecksums"
 msgstr "&Sjekksummer"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2314
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2316
 #, fuzzy, kde-format
 #| msgctxt "@info:progress computation in the background"
 #| msgid "Verifying checksum…"
@@ -6659,8 +6659,8 @@ msgctxt "@info:progress computation in the background"
 msgid "Verifying checksum… (%1%)"
 msgstr "Verifiserer sjekksummer …"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2422
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2644
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2424
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2654
 #, fuzzy, kde-format
 #| msgctxt "@info:progress"
 #| msgid "Calculating…"
@@ -6668,38 +6668,29 @@ msgctxt "@info:progress Calculating hash for multiple files"
 msgid "Calculating… (%1/%2)"
 msgstr "Regner ut …"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2439
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2646
-#, fuzzy, kde-format
-#| msgctxt "@info:progress"
-#| msgid "Calculating…"
-msgctxt "@info:progress Calculating hash"
-msgid "Calculating… (%1%)"
-msgstr "Regner ut …"
-
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2509
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2519
 #, kde-format
 msgid "Invalid checksum."
 msgstr "Ugyldig sjekksum."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2512
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2522
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "The given input is not a valid MD5, SHA1 or SHA256 checksum."
 msgstr "Teksten er ikke en gyldig MD5-, SHA1- eller SHA256-basert sjekksum."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2523
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2533
 #, kde-format
 msgid "Checksums match."
 msgstr "Sjekksummene er like."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2526
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2536
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "The computed checksum and the expected checksum match."
 msgstr "Den utregnet sjekksummen og den oppgitte sjekksummen er like."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2538
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2548
 #, kde-format
 msgid ""
 "<p>Checksums do not match.</p>This may be due to a faulty download. Try re-"
@@ -6710,46 +6701,54 @@ msgstr ""
 "fila. Prøv i så fall å laste den ned på nytt.<br/>Hvis du da fortsatt får "
 "feil, ta kontakt med kilden til fila."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2544
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2554
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "The computed checksum and the expected checksum differ."
 msgstr "Den utregnede sjekksummen og den oppgitte sjekksummen er ikke like."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2552
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2562
 #, kde-format
 msgctxt "@info:progress computation in the background"
 msgid "Verifying checksum…"
 msgstr "Verifiserer sjekksummer …"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2620
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2630
 #, fuzzy, kde-format
 msgid "The checksums of all files are identical."
 msgstr "Filene er <b>helt like</b>."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2625
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2635
 #, fuzzy, kde-format
 msgid "The selected files have different checksums."
 msgstr "Filene er <b>forskjellige</b>."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2631
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2641
 #, kde-format
 msgctxt "@info:progress"
 msgid "Calculating…"
 msgstr "Regner ut …"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2762
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2656
+#, fuzzy, kde-format
+#| msgctxt "@info:progress"
+#| msgid "Calculating…"
+msgctxt "@info:progress Calculating hash"
+msgid "Calculating… (%1%)"
+msgstr "Regner ut …"
+
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2772
 #, kde-format
 msgid "U&RL"
 msgstr "U&RL"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2768
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2778
 #, kde-format
 msgid "URL:"
 msgstr "URL:"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2837
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3108
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2847
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3118
 #, kde-format
 msgid ""
 "Could not save properties. Only entries on local file systems are supported."
@@ -6757,27 +6756,27 @@ msgstr ""
 "Klarte ikke å lagre egenskaper. Det er bare støtte for oppføringer på lokale "
 "filsystemer."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:2908
+#: widgets/kpropertiesdialogbuiltin_p.cpp:2918
 #, kde-format
 msgid "&Application"
 msgstr "&Program"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3048
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3058
 #, kde-format
 msgid "Add File Type for %1"
 msgstr "Legg til filtype for %1"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3049
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3059
 #, kde-format
 msgid "Select one or more file types to add:"
 msgstr "Velg en eller flere filtyper å legge til:"
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3187
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3197
 #, kde-format
 msgid "Only executables on local file systems are supported."
 msgstr "Bare kjørbare filer på lokale filsystemer er støtta."
 
-#: widgets/kpropertiesdialogbuiltin_p.cpp:3202
+#: widgets/kpropertiesdialogbuiltin_p.cpp:3212
 #, kde-format
 msgid "Advanced Options for %1"
 msgstr "Avanserte valg for %1"

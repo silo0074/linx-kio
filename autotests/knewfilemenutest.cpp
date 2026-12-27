@@ -26,6 +26,7 @@
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QLabel>
+#include <QProcess>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -60,6 +61,9 @@ private Q_SLOTS:
 
         // must use a fake XDG_CONFIG_HOME to change QStandardPaths::TemplatesLocation
         qputenv("XDG_CONFIG_HOME", m_xdgConfigDir.toUtf8());
+
+        // This test compares action strings
+        qputenv("LANGUAGE", "en");
 
         const QString templatesLoc = m_xdgConfigDir + "/test-templates";
 
@@ -326,6 +330,10 @@ private Q_SLOTS:
                 if (actionText.startsWith(QLatin1String("HTML"))) {
                     QCOMPARE(QString::fromLatin1(contents.left(6)), QStringLiteral("<!DOCT"));
                 }
+            }
+            static QString desktopFileValidate = QStandardPaths::findExecutable(QStringLiteral("desktop-file-validate"));
+            if (!desktopFileValidate.isEmpty() && path.endsWith(QLatin1String(".desktop"))) {
+                QCOMPARE(QProcess::execute(desktopFileValidate, {path}), 0);
             }
         }
         QCOMPARE(emittedUrl.toLocalFile(), path);

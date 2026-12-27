@@ -61,11 +61,11 @@ target_sources(KF6KIOWidgets PRIVATE
   kpropertiesdialogbuiltin_p.cpp
   sslui.cpp
   renamefilewarningdialog.cpp
+  kdynamicjobtracker.cpp
 )
 
 if (HAVE_QTDBUS)
     target_sources(KF6KIOWidgets PRIVATE
-        kdynamicjobtracker.cpp
         ${kiowidgets_dbus_SRCS}
     )
 endif()
@@ -122,7 +122,6 @@ target_link_libraries(KF6KIOWidgets
   PRIVATE
     Qt6::Concurrent
     KF6::I18n
-    KF6::ConfigGui
     KF6::GuiAddons # KIconUtils
     KF6::IconThemes   # KIconLoader
     KF6::IconWidgets  # KIconButton

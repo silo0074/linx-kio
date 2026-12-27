@@ -6,6 +6,7 @@ Name[am]=Startpage
 Name[ar]=Startpage
 Name[az]=Startpage
 Name[bg]=Startpage
+Name[bs]=Startpage
 Name[ca]=Startpage
 Name[ca@valencia]=Startpage
 Name[cs]=Startpage
@@ -26,6 +27,7 @@ Name[ja]=Startpage
 Name[ka]=Startpage
 Name[ko]=Startpage
 Name[lt]=Startpage
+Name[lv]=Startpage
 Name[nan_TW]=Startpage
 Name[nan_TW@latin]=Startpage
 Name[nl]=Startpagina
@@ -53,6 +55,7 @@ Query[am]=https://www.startpage.com/sp/search?query=\\{@}
 Query[ar]=https://www.startpage.com/sp/search?query=\\{@}
 Query[az]=https://www.startpage.com/sp/search?query=\\{@}
 Query[bg]=https://www.startpage.com/sp/search?query=\\{@}
+Query[bs]=https://www.startpage.com/sp/search?query=\\{@}
 Query[ca]=https://www.startpage.com/sp/search?query=\\{@}
 Query[ca@valencia]=https://www.startpage.com/sp/search?query=\\{@}
 Query[cs]=https://www.startpage.com/sp/search?query=\\{@}
@@ -73,6 +76,7 @@ Query[ja]=https://www.startpage.com/sp/search?query=\\{@}
 Query[ka]=https://www.startpage.com/sp/search?query=\\{@}
 Query[ko]=https://www.startpage.com/sp/search?query=\\{@}
 Query[lt]=https://www.startpage.com/sp/search?query=\\{@}
+Query[lv]=https://www.startpage.com/sp/search?query=\{@}
 Query[nan_TW]=https://www.startpage.com/sp/search?query=\\{@}
 Query[nan_TW@latin]=https://www.startpage.com/sp/search?query=\\{@}
 Query[nl]=https://www.startpage.com/sp/search?query=\\{@}

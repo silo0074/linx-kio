@@ -160,9 +160,25 @@ static void cleanMsdosDestName(QString &name)
     }
 }
 
+static void cleanMsdosDestFileName(QUrl &url)
+{
+    QString fileName = url.fileName();
+    const int len = fileName.size();
+    cleanMsdosDestName(fileName);
+    QString path = url.path();
+    path.replace(path.size() - len, len, fileName);
+    url.setPath(path);
+}
+
 static bool isFatFs(KFileSystemType::Type fsType)
 {
     return fsType == KFileSystemType::Fat || fsType == KFileSystemType::Exfat;
+}
+
+// FAT32 limits a file to 4 GiB - 1. A file of unknown size counts as small enough.
+static bool isTooLargeForFat32(KIO::filesize_t size)
+{
+    return size != KIO::invalidFilesize && size > 0xFFFFFFFF;
 }
 
 static QString symlinkSupportMsg(const QString &path, const QString &fsName)
@@ -204,6 +220,10 @@ static QString invalidCharsSupportMsg(const QString &path, const QString &fsName
 #ifdef BUILD_TESTING
 // The number of batch copy commands sent by every CopyJob of the process.
 static int s_batchCopyCommandsSent = 0;
+// The number of files that every CopyJob of the process copied with a file_copy job of their own.
+static int s_fileCopyJobsStarted = 0;
+// The filesystem type of every local destination, in place of the real one.
+static std::optional<KFileSystemType::Type> s_destinationFileSystemType;
 
 void KIO::TestPrivate::setReportTimeout(std::chrono::milliseconds timeout)
 {
@@ -214,7 +234,28 @@ int KIO::TestPrivate::batchCopyCommandsSent()
 {
     return s_batchCopyCommandsSent;
 }
+
+int KIO::TestPrivate::fileCopyJobsStarted()
+{
+    return s_fileCopyJobsStarted;
+}
+
+void KIO::TestPrivate::setDestinationFileSystemType(std::optional<KFileSystemType::Type> type)
+{
+    s_destinationFileSystemType = type;
+}
 #endif
+
+// KFileSystemType::fileSystemType(), or the type that a test set.
+static KFileSystemType::Type destinationFileSystemType(const QString &path)
+{
+#ifdef BUILD_TESTING
+    if (s_destinationFileSystemType) {
+        return *s_destinationFileSystemType;
+    }
+#endif
+    return KFileSystemType::fileSystemType(path);
+}
 
 struct CopyInfo {
     QUrl uSource;
@@ -338,6 +379,7 @@ public:
     bool m_autoSkipDirsWithInvalidChars = false;
     bool m_autoSkipFilesWithInvalidChars = false;
     bool m_autoReplaceInvalidChars = false;
+    bool m_invalidCharsAnswerApplied = false; // to the whole of filesToCopy, see applyInvalidCharsAnswer()
 
     bool m_autoSkipFatSymlinks = false;
 
@@ -362,6 +404,8 @@ public:
     };
     BatchDestEligibility m_batchDestEligibility = BatchDestEligibility::Unknown;
     qint32 m_batchDestFlags = 0; // BatchCopyFlagReflink when the destination filesystem can reflink
+    bool m_batchDestDisallowsMsdosChars = false; // FAT, exFAT or NTFS
+    bool m_batchDestIsFat32 = false;
 
     enum SkipType {
         // No skip dialog is involved
@@ -413,13 +457,14 @@ public:
     // MsDos filesystems don't allow certain characters in filenames, and VFAT and ExFAT
     // don't support symlinks, this method detects those conditions and tries to handle it
     bool handleMsdosFsQuirks(QList<CopyInfo>::Iterator it, KFileSystemType::Type fsType);
+    void applyInvalidCharsAnswer();
     void copyNextFile();
     // Filesystem type of m_globalDest, determined once and cached (see m_globalDestFsType). Returns
     // KFileSystemType::Unknown for a non-local destination.
     KFileSystemType::Type globalDestFsType()
     {
         if (!m_globalDestFsType) {
-            m_globalDestFsType = m_globalDest.isLocalFile() ? KFileSystemType::fileSystemType(m_globalDest.toLocalFile()) : KFileSystemType::Unknown;
+            m_globalDestFsType = m_globalDest.isLocalFile() ? destinationFileSystemType(m_globalDest.toLocalFile()) : KFileSystemType::Unknown;
         }
         return *m_globalDestFsType;
     }
@@ -1630,7 +1675,7 @@ void CopyJobPrivate::createNextDir()
         KFileSystemType::Type destFileSystem = KFileSystemType::Unknown;
         if (it->uDest.isLocalFile()) {
             // uDest doesn't exist yet, check the filesystem of the parent dir
-            destFileSystem = KFileSystemType::fileSystemType(it->uDest.adjusted(QUrl::StripTrailingSlash | QUrl::RemoveFilename).toLocalFile());
+            destFileSystem = destinationFileSystemType(it->uDest.adjusted(QUrl::StripTrailingSlash | QUrl::RemoveFilename).toLocalFile());
         }
         if (KIOPrivate::destinationDisallowsMsdosChars(it->uDest, destFileSystem)) {
             const QString dirName = it->uDest.adjusted(QUrl::StripTrailingSlash).fileName();
@@ -1707,13 +1752,9 @@ void CopyJobPrivate::processCreateNextDir(const QList<CopyInfo>::Iterator &it, i
         m_autoReplaceInvalidChars = true;
         Q_FALLTHROUGH();
     case KIO::Result_ReplaceInvalidChars: {
-        it->uDest = it->uDest.adjusted(QUrl::StripTrailingSlash);
-        QString dirName = it->uDest.fileName();
-        const int len = dirName.size();
-        cleanMsdosDestName(dirName);
-        QString path = it->uDest.path();
-        path.replace(path.size() - len, len, dirName);
-        it->uDest.setPath(path);
+        QUrl newUrl = it->uDest.adjusted(QUrl::StripTrailingSlash);
+        cleanMsdosDestFileName(newUrl);
+        renameDirectory(it, newUrl);
         break;
     }
     case KIO::Result_AutoSkip:
@@ -2184,9 +2225,50 @@ bool CopyJobPrivate::handleMsdosFsQuirks(QList<CopyInfo>::Iterator it, KFileSyst
     return false; // Not handled, move on
 }
 
+// After "Replace All" or "Skip All" for a disallowed name, the other such names are replaced or
+// dropped at once, so that each of them does not end a batch.
+void CopyJobPrivate::applyInvalidCharsAnswer()
+{
+    if (m_invalidCharsAnswerApplied || !(m_autoReplaceInvalidChars || m_autoSkipFilesWithInvalidChars)) {
+        return;
+    }
+    const KFileSystemType::Type fsType = globalDestFsType();
+    if (!KIOPrivate::destinationDisallowsMsdosChars(m_globalDest, fsType)) {
+        return;
+    }
+    m_invalidCharsAnswerApplied = true;
+
+    // handleMsdosFsQuirks() asks about a symlink to FAT as a symlink.
+    const auto hasInvalidName = [fatFs = isFatFs(fsType)](const CopyInfo &ci) {
+        return (!fatFs || ci.linkDest.isEmpty()) && KIOPrivate::hasMsdosInvalidChars(ci.uDest.fileName());
+    };
+    if (m_autoReplaceInvalidChars) {
+        for (CopyInfo &ci : filesToCopy) {
+            if (hasInvalidName(ci)) {
+                cleanMsdosDestFileName(ci.uDest);
+            }
+        }
+        return;
+    }
+    KIO::filesize_t skippedBytes = 0;
+    const qsizetype removed = filesToCopy.removeIf([&](const CopyInfo &ci) {
+        if (!hasInvalidName(ci)) {
+            return false;
+        }
+        if (ci.size != KIO::invalidFilesize) {
+            skippedBytes += ci.size;
+        }
+        return true;
+    });
+    m_skippedFiles += int(removed);
+    if (skippedBytes > 0) {
+        dropFromByteTotal(skippedBytes);
+    }
+}
+
 // A mount on local storage, judged on the folder the destination resolves to. The worker defers
-// the files of a network or FUSE mount below it. FAT, exFAT and NTFS take no batch, because a batch
-// skips the per-file handling of their file names and the FAT32 size limit.
+// the files of a network or FUSE mount below it, and a file that it cannot create or write, such as
+// a name that FAT refuses.
 bool CopyJobPrivate::batchDestinationEligible()
 {
     if (m_batchDestEligibility == BatchDestEligibility::Unknown) {
@@ -2195,10 +2277,11 @@ bool CopyJobPrivate::batchDestinationEligible()
             const QString destPath = m_globalDest.toLocalFile();
             const QString resolvedDest = QFileInfo(destPath).canonicalFilePath();
             const KMountPoint::Ptr destMp = KMountPoint::currentMountPointForPath(resolvedDest.isEmpty() ? destPath : resolvedDest);
-            const bool msdosQuirks = KIOPrivate::destinationDisallowsMsdosChars(m_globalDest, globalDestFsType());
-            if (destMp && !destMp->isOnRemoteStorage() && !msdosQuirks) {
+            if (destMp && !destMp->isOnRemoteStorage()) {
                 m_batchDestEligibility = BatchDestEligibility::Eligible;
                 m_batchDestFlags = destMp->testFileSystemFlag(KMountPoint::SupportsFileCloning) ? KIO::BatchCopyFlagReflink : 0;
+                m_batchDestDisallowsMsdosChars = KIOPrivate::destinationDisallowsMsdosChars(m_globalDest, globalDestFsType());
+                m_batchDestIsFat32 = globalDestFsType() == KFileSystemType::Fat;
             }
         }
     }
@@ -2207,9 +2290,14 @@ bool CopyJobPrivate::batchDestinationEligible()
 
 CopyJobPrivate::BatchRun CopyJobPrivate::nextBatchRun() const
 {
-    // Symlinks, special files, files a batch deferred and files to skip are copied one by one.
+    // Symlinks, special files, files a batch deferred and files to skip are copied one by one. So are
+    // a name with a character that FAT and NTFS disallow, which the user is asked about, and a file
+    // too large for FAT32, which fails the job.
     const auto batchable = [this](const CopyInfo &ci) {
-        return ci.linkDest.isEmpty() && ci.isRegularFile && ci.uSource.isLocalFile() && ci.uDest.isLocalFile() && !ci.deferred && !shouldSkip(ci.uDest.path());
+        const bool nameDisallowed = m_batchDestDisallowsMsdosChars && KIOPrivate::hasMsdosInvalidChars(ci.uDest.fileName());
+        const bool tooLargeForDest = m_batchDestIsFat32 && isTooLargeForFat32(ci.size);
+        return ci.linkDest.isEmpty() && ci.isRegularFile && ci.uSource.isLocalFile() && ci.uDest.isLocalFile() && !ci.deferred && !shouldSkip(ci.uDest.path())
+            && !nameDisallowed && !tooLargeForDest;
     };
     BatchRun run;
     for (const CopyInfo &ci : std::as_const(filesToCopy) | std::views::take(KIO::BatchCopyMaxFiles) | std::views::take_while(batchable)) {
@@ -2229,11 +2317,11 @@ bool CopyJobPrivate::tryBatchCopyFiles()
         return false;
     }
     // These modes decide file by file.
-    if (m_bOverwriteWhenOlder || !m_overwriteList.isEmpty() || m_bAutoSkipFiles || m_bAutoRenameFiles) {
+    if (m_bOverwriteWhenOlder || m_bAutoSkipFiles || m_bAutoRenameFiles) {
         return false;
     }
-    // A batch never overwrites, the worker defers an existing destination. It gives each new
-    // file the permissions of its source.
+    // Unless every file may be overwritten, the worker defers an existing destination. It gives
+    // each new file the permissions of its source.
     if (m_defaultPermissions || m_ignoreSourcePermissions) {
         return false;
     }
@@ -2253,6 +2341,9 @@ bool CopyJobPrivate::tryBatchCopyFiles()
     // Only for a run that goes: when it does not, this function runs again for each file.
     KIO::BatchCopyRequest request;
     request.flags = m_batchDestFlags;
+    if (m_bOverwriteAllFiles) {
+        request.flags |= KIO::BatchCopyFlagOverwrite;
+    }
     request.files.reserve(run.fileCount);
     for (const CopyInfo &ci : std::as_const(filesToCopy) | std::views::take(run.fileCount)) {
         request.files.append({ci.uSource.toLocalFile(), ci.uDest.toLocalFile()});
@@ -2421,6 +2512,7 @@ void CopyJobPrivate::copyNextFile()
     qCDebug(KIO_COPYJOB_DEBUG);
 
     bool isDestLocal = m_globalDest.isLocalFile();
+    applyInvalidCharsAnswer();
 
     // Take the first file in the list
     QList<CopyInfo>::Iterator it = filesToCopy.begin();
@@ -2441,7 +2533,7 @@ void CopyJobPrivate::copyNextFile()
             it = filesToCopy.erase(it);
         }
 
-        if (it != filesToCopy.end() && isDestLocal && (*it).size > 0xFFFFFFFF) { // 4GB-1
+        if (it != filesToCopy.end() && isDestLocal && isTooLargeForFat32((*it).size)) {
             const auto destFileSystem = globalDestFsType();
             if (destFileSystem == KFileSystemType::Fat) {
                 q->setError(ERR_FILE_TOO_LARGE_FOR_FAT32);
@@ -2492,15 +2584,9 @@ void CopyJobPrivate::processCopyNextFile(const QList<CopyInfo>::Iterator &it, in
     case KIO::Result_ReplaceAllInvalidChars:
         m_autoReplaceInvalidChars = true;
         Q_FALLTHROUGH();
-    case KIO::Result_ReplaceInvalidChars: {
-        QString fileName = it->uDest.fileName();
-        const int len = fileName.size();
-        cleanMsdosDestName(fileName);
-        QString path = it->uDest.path();
-        path.replace(path.size() - len, len, fileName);
-        it->uDest.setPath(path);
+    case KIO::Result_ReplaceInvalidChars:
+        cleanMsdosDestFileName(it->uDest);
         break;
-    }
     case KIO::Result_AutoSkip:
         if (skipType == SkipInvalidChars) {
             m_autoSkipFilesWithInvalidChars = true;
@@ -2585,6 +2671,9 @@ void CopyJobPrivate::processCopyNextFile(const QList<CopyInfo>::Iterator &it, in
         // Observer::self()->slotMoving( this, uSource, uDest );
     } else { // Copying a file
         KIO::FileCopyJob *copyJob = KIO::file_copy(uSource, uDest, permissions, flags | HideProgressInfo /*no GUI*/);
+#ifdef BUILD_TESTING
+        ++s_fileCopyJobsStarted;
+#endif
         copyJob->setParentJob(q); // in case of rename dialog
         copyJob->setSourceSize((*it).size);
         copyJob->setModificationTime((*it).mtime);

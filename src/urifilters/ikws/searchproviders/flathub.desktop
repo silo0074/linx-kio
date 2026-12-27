@@ -6,6 +6,7 @@ Name[am]=Flathub
 Name[ar]=Flathub
 Name[az]=Flathub
 Name[bg]=Flathub
+Name[bs]=Flathub
 Name[ca]=Flathub
 Name[ca@valencia]=Flathub
 Name[cs]=Flathub
@@ -25,6 +26,7 @@ Name[ja]=Flathub
 Name[ka]=Flathub
 Name[ko]=Flathub
 Name[lt]=Flathub
+Name[lv]=Flathub
 Name[nan_TW]=Flathub
 Name[nan_TW@latin]=Flathub
 Name[nl]=Flathub
@@ -53,6 +55,7 @@ Query[am]=https://flathub.org/apps/search?q=\\{@}
 Query[ar]=https://flathub.org/apps/search?q=\\{@}
 Query[az]=https://flathub.org/apps/search?q=\\{@}
 Query[bg]=https://flathub.org/apps/search?q=\\{@}
+Query[bs]=https://flathub.org/apps/search?q=\\{@}
 Query[ca]=https://flathub.org/apps/search?q=\\{@}
 Query[ca@valencia]=https://flathub.org/apps/search?q=\\{@}
 Query[cs]=https://flathub.org/apps/search?q=\\{@}
@@ -71,6 +74,7 @@ Query[it]=https://flathub.org/apps/search?q=\\{@}
 Query[ka]=https://flathub.org/apps/search?q=\\{@}
 Query[ko]=https://flathub.org/apps/search?q=\\{@}
 Query[lt]=https://flathub.org/apps/search?q=\\{@}
+Query[lv]=https://flathub.org/apps/search?q=\{@}
 Query[nan_TW]=https://flathub.org/apps/search?q=\\{@}
 Query[nan_TW@latin]=https://flathub.org/apps/search?q=\\{@}
 Query[nl]=https://flathub.org/apps/search?q=\\{@}

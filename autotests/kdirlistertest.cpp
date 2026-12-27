@@ -67,7 +67,7 @@ private:
         {
         }
 
-        Q_REQUIRED_RESULT KIO::WorkerResult listDir(const QUrl &url) override
+        [[nodiscard]] KIO::WorkerResult listDir(const QUrl &url) override
         {
             Q_UNUSED(url)
             KIO::UDSEntry root;
@@ -1987,7 +1987,7 @@ void KDirListerTest::testSFTPRedirect()
 
                 // This emulates the behavior sftp:// protocol does, when connecting to
                 // sftp://user@host -> it redirects to sftp://user@host/home/user
-                Q_REQUIRED_RESULT KIO::WorkerResult listDir(const QUrl &url) override
+                [[nodiscard]] KIO::WorkerResult listDir(const QUrl &url) override
                 {
                     if (url.toString() == u"kio-test://foo@bar"_s) {
                         QUrl redir(url);
@@ -2087,7 +2087,7 @@ void KDirListerTest::testUpdateRedirectedToAnotherUrl()
                 {
                 }
 
-                Q_REQUIRED_RESULT KIO::WorkerResult listDir(const QUrl &url) override
+                [[nodiscard]] KIO::WorkerResult listDir(const QUrl &url) override
                 {
                     if (url.userName().isEmpty() && m_listings->fetch_add(1) > 0) {
                         QUrl withUser(url);
@@ -2159,7 +2159,7 @@ void KDirListerTest::testDuplicatedEntries()
                 {
                 }
 
-                Q_REQUIRED_RESULT KIO::WorkerResult listDir(const QUrl &url) override
+                [[nodiscard]] KIO::WorkerResult listDir(const QUrl &url) override
                 {
                     Q_UNUSED(url)
                     auto fakeEntry = [](const QString &name) {
@@ -2253,6 +2253,9 @@ void KDirListerTest::testEntriesOfOneNameFromSeveralFolders()
 
 void KDirListerTest::testUpdateSearchResultOnDeleteAndRename()
 {
+#ifndef WITH_QTDBUS
+    QSKIP("Test requires D-Bus");
+#else
     // A search result view follows a file that is deleted or renamed elsewhere.
     const QString fileA = tempPath() + QStringLiteral("search_hit_a");
     const QString fileB = tempPath() + QStringLiteral("search_hit_b");
@@ -2299,6 +2302,7 @@ void KDirListerTest::testUpdateSearchResultOnDeleteAndRename()
     QCOMPARE(dirLister.items().count(), 1);
     QVERIFY(!listsUrl(urlB));
     QVERIFY(listsUrl(urlBRenamed));
+#endif
 }
 
 void KDirListerTest::testRemoveItemsListedUnderOtherUrls()

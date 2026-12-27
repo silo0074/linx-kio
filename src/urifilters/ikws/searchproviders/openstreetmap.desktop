@@ -7,6 +7,7 @@ Name[am]=OpenStreetMap
 Name[ar]=OpenStreetMap
 Name[az]=OpenStreetMap
 Name[bg]=OpenStreetMap
+Name[bs]=OpenStreetMap
 Name[ca]=OpenStreetMap
 Name[ca@valencia]=OpenStreetMap
 Name[cs]=OpenStreetMap
@@ -26,6 +27,7 @@ Name[ja]=OpenStreetMap
 Name[ka]=OpenStreetMap
 Name[ko]=오픈스트리트맵
 Name[lt]=OpenStreetMap
+Name[lv]=OpenStreetMap
 Name[nan_TW]=OpenStreetMap
 Name[nan_TW@latin]=OpenStreetMap
 Name[nl]=OpenStreetMap
@@ -52,6 +54,7 @@ Query[am]=https://www.openstreetmap.org/search?query=\\{@}
 Query[ar]=https://www.openstreetmap.org/search?query=\\{@}
 Query[az]=https://www.openstreetmap.org/search?query=\\{@}
 Query[bg]=https://www.openstreetmap.org/search?query=\\{@}
+Query[bs]=https://www.openstreetmap.org/search?query=\\{@}
 Query[ca]=https://www.openstreetmap.org/search?query=\\{@}
 Query[ca@valencia]=https://www.openstreetmap.org/search?query=\\{@}
 Query[cs]=https://www.openstreetmap.org/search?query=\\{@}
@@ -71,6 +74,7 @@ Query[ja]=https://www.openstreetmap.org/search?query=\\{@}
 Query[ka]=https://www.openstreetmap.org/search?query=\\{@}
 Query[ko]=https://www.openstreetmap.org/search?query=\\{@}
 Query[lt]=https://www.openstreetmap.org/search?query=\\{@}
+Query[lv]=https://www.openstreetmap.org/search?query=\{@}
 Query[nan_TW]=https://www.openstreetmap.org/search?query=\\{@}
 Query[nan_TW@latin]=https://www.openstreetmap.org/search?query=\\{@}
 Query[nl]=https://www.openstreetmap.org/search?query=\\{@}

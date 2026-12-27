@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.30)
 
-set(KF_VERSION "6.33.0") # handled by release scripts
-set(KF_DEP_VERSION "6.31.0") # handled by release scripts
+set(KF_VERSION "6.34.0") # handled by release scripts
+set(KF_DEP_VERSION "6.33.0") # handled by release scripts
 
 project(KIO VERSION ${KF_VERSION})
 
 include(FeatureSummary)
-find_package(ECM 6.31.0 NO_MODULE)
+find_package(ECM 6.33.0 NO_MODULE)
 set_package_properties(ECM PROPERTIES TYPE REQUIRED DESCRIPTION "Extra CMake Modules." URL "https://commits.kde.org/extra-cmake-modules")
 feature_summary(WHAT REQUIRED_PACKAGES_NOT_FOUND FATAL_ON_MISSING_REQUIRED_PACKAGES)
 
@@ -52,6 +52,7 @@ option(KIO_ASSERT_WORKER_STATES
     ${ASSERT_WORKER_STATES_DEFAULT})
 
 option(BUILD_DESIGNERPLUGIN "Build plugin for Qt Designer" ON)
+option(ENABLE_PCH "Enable Precompiled Headers support" ON)
 add_feature_info(DESIGNERPLUGIN ${BUILD_DESIGNERPLUGIN} "Build plugin for Qt Designer")
 
 option(USE_FTPD_WSGIDAV_UNITTEST "Use ftpd Ruby Gem (for ftptest) and wsgidav Python module (for webdavtest) in unittests. Note that this is a temporary option that will be removed when distros add those packages in their repos." OFF)
@@ -174,6 +175,9 @@ if(BUILD_TESTING)
 endif()
 
 add_subdirectory(templates)
+
+include(KIOPrecompiledHeaders)
+kio_share_precompiled_headers()
 
 # create a Config.cmake and a ConfigVersion.cmake file and install them
 set(CMAKECONFIG_INSTALL_DIR "${KDE_INSTALL_CMAKEPACKAGEDIR}/KF6KIO")
