@@ -70,6 +70,13 @@ public:
     /// using and populating @c m_trashEmptyCache lazily.
     bool isEmptyForTrash(quint64 trashId) const;
 
+    // Public const wrapper for scanTrashDirectories() used by TrashProtocol::stat()
+    // to trigger a mount-table refresh and prune unmounted trash directories.
+    // Needed for when m_trashDirectoriesScanned = true. This is related to
+    // changes in Dolphin Trash::Trash where active KDirLister polling on trash:/
+    // was replaced by a file listener on trashrc to prevent spinning up sleeping drives.
+    void refreshMountTable() const;
+
     struct TrashedFileInfo {
         quint64 trashId; // for the url
         QString fileId; // for the url

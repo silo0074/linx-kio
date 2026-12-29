@@ -317,6 +317,11 @@ KIO::WorkerResult TrashProtocol::stat(const QUrl &url)
 
     const QString path = url.path();
     if (path.isEmpty() || path == QLatin1String("/")) {
+        // Refresh mount cache so unmounting removable or encrypted volumes
+        // prunes stale entries, updates mounts.json, and
+        // resets global trash emptiness without opening KDirLister.
+        impl.refreshMountTable();
+
         // The root is "virtual" - it's not a single physical directory
         KIO::UDSEntry entry = impl.trashUDSEntry(getStatDetails());
         createTopLevelDirEntry(entry);

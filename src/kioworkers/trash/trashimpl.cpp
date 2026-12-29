@@ -54,21 +54,51 @@ static QString normalizeMountKey(QString mp)
     return mp;
 }
 
+static bool shouldSkipMount(const KMountPoint::Ptr &mp)
+{
+    if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
+        return true;
+    }
+
+    const QString mountType = mp->mountType();
+    const QString mountPoint = mp->mountPoint();
+
+    // AppImages and VeraCrypt aux mounts live under /tmp as FUSE filesystems
+    // and are never valid trash targets.
+    if (mountType == QLatin1String("fuse.veracrypt")) {
+        return true;
+    }
+    if (mountPoint.startsWith(QLatin1String("/tmp/.mount_")) || mountPoint.startsWith(QLatin1String("/tmp/.veracrypt_aux_mnt"))) {
+        return true;
+    }
+    if (mountType.startsWith(QLatin1String("fuse.")) && mountType.endsWith(QLatin1String(".appimage"), Qt::CaseInsensitive)) {
+        return true;
+    }
+
+    return false;
+}
+
 static QByteArray computeMountTableSignature(const KMountPoint::List &mounts)
 {
     QCryptographicHash hash(QCryptographicHash::Sha256);
     QStringList entries;
     entries.reserve(mounts.size());
+
     for (const auto &mp : mounts) {
-        if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
+        if (shouldSkipMount(mp)) {
             continue;
         }
         entries.append(mp->mountPoint() + QLatin1Char('\0') + mp->mountType() + QLatin1Char('\0') + QString::number(mp->deviceId()));
+
+        qDebug(KIO_TRASH) << "computeMountTableSignature: adding entry: mp->mountPoint():" << mp->mountPoint() << ", mp->mountType():" << mp->mountType()
+                          << ", mp->deviceId():" << mp->deviceId();
     }
+
     entries.sort();
     for (const QString &e : std::as_const(entries)) {
         hash.addData(e.toUtf8());
     }
+
     return hash.result();
 }
 
@@ -1171,6 +1201,11 @@ KIO::UDSEntry TrashImpl::trashUDSEntry(KIO::StatDetails details)
     return entry;
 }
 
+void TrashImpl::refreshMountTable() const
+{
+    scanTrashDirectories();
+}
+
 void TrashImpl::scanTrashDirectories() const
 {
     const KMountPoint::List lst = KMountPoint::currentMountPoints();
@@ -1188,7 +1223,7 @@ void TrashImpl::scanTrashDirectories() const
         if (loadMountCache(cachedSig, cachedEpoch, cachedMounts) && cachedSig == sig) {
             QHash<QString, KMountPoint::Ptr> currentByMount;
             for (const auto &mp : lst) {
-                if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
+                if (shouldSkipMount(mp)) {
                     continue;
                 }
                 currentByMount.insert(normalizeMountKey(mp->mountPoint()), mp);
@@ -1230,7 +1265,7 @@ void TrashImpl::scanTrashDirectories() const
     activeMounts.reserve(lst.size());
 
     for (const KMountPoint::Ptr &mp : lst) {
-        if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
+        if (shouldSkipMount(mp)) {
             continue;
         }
 
